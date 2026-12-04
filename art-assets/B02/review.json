@@ -1,0 +1,11 @@
+{
+  "asset_id": "B02",
+  "key": "pelican_working",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/B02/candidates/B02_v01.png",
+  "approved_file": "art-assets/B02/approved/B02_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

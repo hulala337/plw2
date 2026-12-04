@@ -1,0 +1,11 @@
+{
+  "asset_id": "I06",
+  "key": "startup",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/I06/candidates/I06_v01.png",
+  "approved_file": "art-assets/I06/approved/I06_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

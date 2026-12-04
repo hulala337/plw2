@@ -1,0 +1,100 @@
+# Pelican Workbench V3.7.0
+
+**鹈鹕工作台 · TF7Z-XY**
+
+Pelican Workbench 是 Windows 本地工作伴侣与桌面宠物联动工作台：真实记录工作行为统计，在**不保存任何实际输入内容**的前提下，把工作数据转化为 Timeline、Stats、一天电影级多姿态 Replay、番茄专注钟、出海捕鱼鱼篓、XP、Lv.1–24 成长图鉴与可换装的 B01 原画 Pelican 工作室。
+
+## 产品闭环
+
+```
+键盘 / 鼠标 / 时间 / 显示器
+        ↓
+      Tracker
+        ↓
+      SQLite
+        ↓
+Today / Timeline / Stats / Replay
+        ↓
+XP / Level / Achievement
+        ↓
+Unlock / Collection / Equipment
+        ↓
+Scene / Pelican / Outfit / Decoration / Effect
+        ↓
+越来越丰富的工作室
+```
+
+## 当前核心功能
+
+- **工作采集**：单源键鼠脱敏采集（桌面伴侣在线时自动挂起重复钩子）、密码框防偷窥遮眼保护、字符数、活跃/空闲、Focus Session、MCP AI 协同编码识别
+- **多显示器**：数量、布局、负坐标、跨屏移动、拓扑变化及单/双/三联显示器原画桌面自适应
+- **数据分析**：Today、24 小时时间轴、今日/周/月 Stats、9 类工作姿态 + 昼/昏/夜全画幅行为 Replay
+- **Todo & 番茄钟**：待办创建/完成/持久化、内置 25m/45m/5m 专注番茄钟（跨重启进度持久化）
+- **成长与鱼篓**：Lv.1–24 共 50 项解锁、12 枚皇家成就徽章、工作室一键抛竿、大喉囊投喂幸运加成与稀有海产跨级解锁
+- **工作世界**：9 套 B01 原画工作室场景、8 款鹈鹕主角造型与服饰、6 款双向同步配饰、16 件实体桌面摆件、6 种环境粒子特效
+- **设置**：Idle threshold、开机自启动、天气开关、显示器信息、隐私、删除今日数据
+- **Windows**：Tray、本地 WebView、本地 SQLite、安装包
+- **导出**：CSV / XLSX
+- **安全**：资源完整性校验、Ed25519 签名链、可选 Authenticode
+
+## 重要产品边界
+
+程序可以保存统计数据，但**不保存**：
+- 实际键盘输入文本
+- 窗口标题 / 文件名
+- URL
+- 网页正文
+- 聊天正文
+- 文档正文
+- 屏幕录像
+
+Replay 也是行为分类回放，不是屏幕录像。
+
+## 文档入口
+
+### 产品与开发
+- [完整产品需求基线](docs/PRODUCT_REQUIREMENTS.md)
+- [产品架构](docs/WORKBENCH_PRODUCT_ARCHITECTURE.md)
+- [P0 功能验收矩阵](docs/P0_ACCEPTANCE_MATRIX.md)
+- [P1 成长系统验收矩阵](docs/P1_ACCEPTANCE_MATRIX.md)
+- [P2 世界/美术/发布验收矩阵](docs/P2_ACCEPTANCE_MATRIX.md)
+
+### 美术生产
+- [ART_HANDOFF.md](ART_HANDOFF.md)
+- [ART_SYNC_GUIDE.md](ART_SYNC_GUIDE.md)
+- [ART_OFFLINE_HANDOFF_GUIDE.md](ART_OFFLINE_HANDOFF_GUIDE.md)
+- [美术资产目录](art-production-spec/ART_ASSET_CATALOG.md)
+- [美术 Manifest](art-production-spec/ART_ASSET_MANIFEST.json)
+- [角色规范](art-production-spec/CHARACTER_BIBLE.md)
+- [美术方向](art-production-spec/ART_DIRECTION.md)
+- [生产规则](art-production-spec/PRODUCTION_RULES.md)
+- [人工审核](art-production-spec/HUMAN_REVIEW_GUIDE.md)
+
+## 开发原则
+
+1. GitHub `main` 是当前项目事实来源。
+2. P0 功能可靠性优先于视觉装饰。
+3. 产品需求、代码、API、UI、数据库和美术资产必须保持同一功能定义。
+4. 新功能必须进入产品需求和对应 Acceptance Matrix。
+5. 美术资产必须由 Manifest 管理，并经过技术 QA 与人工审核。
+6. “代码存在”不等于“功能验收完成”；必须有运行时证据。
+
+## 一键发布
+
+1. Windows 安装 Python 3.11/3.12 x64。
+2. 安装 Inno Setup 6。
+3. 双击 `build_release.bat`。
+4. 安装包输出到 `release\\PelicanWorkbench_Setup_3.7.0.exe`。
+
+构建脚本会创建项目自己的 `.venv`，安装固定版本的 pywebview 与 PyInstaller，执行源码自检与资源完整性检查，然后生成 one-file EXE 并调用 Inno Setup。
+
+## 隐私与安全
+
+工作数据库位于 `%LOCALAPPDATA%\\PelicanWorkbench`。
+
+正式构建时，Ed25519 私钥位于：
+`%USERPROFILE%\\.pelican_workbench\\signing\\private.key`
+
+私钥不会进入源码包或安装包。正式公开发布建议使用 Authenticode 代码签名。
+
+> 完整产品行为、数据链路、功能边界与完成定义，以 `docs/PRODUCT_REQUIREMENTS.md` 为准。

@@ -1,0 +1,11 @@
+{
+  "asset_id": "I03",
+  "key": "privacy_protection",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/I03/candidates/I03_v01.png",
+  "approved_file": "art-assets/I03/approved/I03_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

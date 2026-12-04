@@ -1,0 +1,11 @@
+{
+  "asset_id": "B11",
+  "key": "pelican_sleeping",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/B11/candidates/B11_v01.png",
+  "approved_file": "art-assets/B11/approved/B11_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

@@ -1,0 +1,11 @@
+{
+  "asset_id": "H05",
+  "key": "achievement_complete",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/H05/candidates/H05_v01.png",
+  "approved_file": "art-assets/H05/approved/H05_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

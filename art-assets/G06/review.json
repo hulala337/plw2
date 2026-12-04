@@ -1,0 +1,11 @@
+{
+  "asset_id": "G06",
+  "key": "analytics_weekly",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/G06/candidates/G06_v01.png",
+  "approved_file": "art-assets/G06/approved/G06_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

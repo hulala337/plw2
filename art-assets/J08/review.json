@@ -1,0 +1,11 @@
+{
+  "asset_id": "J08",
+  "key": "offline",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/J08/candidates/J08_v01.png",
+  "approved_file": "art-assets/J08/approved/J08_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

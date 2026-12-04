@@ -1,0 +1,11 @@
+{
+  "asset_id": "N05",
+  "key": "tray_idle",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/N05/candidates/N05_v01.png",
+  "approved_file": "art-assets/N05/approved/N05_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}

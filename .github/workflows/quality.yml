@@ -1,0 +1,33 @@
+name: Quality gates
+on: [push, pull_request]
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install cross-platform backend & test dependencies
+        run: |
+          pip install fastapi uvicorn pydantic psutil openpyxl pillow cryptography httpx pytest
+      - name: Python syntax check
+        run: python -m py_compile app.py tools/*.py workbench/*.py
+      - name: Preflight & art asset QA
+        run: |
+          python tools/art_asset_qa.py
+          python tools/preflight.py
+      - name: Run unit & fusion API tests
+        run: python -m pytest -q tests
+      - name: JavaScript syntax check
+        run: |
+          node --check web/assets/app.js
+          node --check web/assets/scene-director.js
+          node --check web/assets/pet-fusion.js
+      - name: Run P0 / P1 / P2 / Integration contracts & headless self-test
+        run: |
+          python tools/p0_acceptance.py
+          python tools/p1_acceptance.py
+          python tools/p2_acceptance.py
+          python tools/p0_p1_integration.py
+          python app.py --self-test --headless

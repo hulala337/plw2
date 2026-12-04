@@ -1,0 +1,11 @@
+{
+  "asset_id": "F05",
+  "key": "timeline_chat",
+  "status": "APPROVED",
+  "decision": "APPROVE",
+  "selected_candidate": "art-assets/F05/candidates/F05_v01.png",
+  "approved_file": "art-assets/F05/approved/F05_v01.png",
+  "style_anchor": "B01_v01.png",
+  "reviewed_on": "2026-12-03",
+  "notes": "Redrawn strictly following B01_v01.png master style and integrated across runtime."
+}
