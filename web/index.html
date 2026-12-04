@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/assets/art-system.css">
 <link rel="stylesheet" href="/assets/environment.css">
 <link rel="stylesheet" href="/assets/scene-unified.css">
+<link rel="stylesheet" href="/assets/studio-atmosphere.css">
 </head>
 <body>
 <div class="app-shell">
@@ -81,12 +82,13 @@
 
           <!-- 可解锁主题场景画卷层（Lv.1 - Lv.24） -->
           <div class="scene-custom-world-layer scene-world-rainy-cafe"><img src="/assets/illustrations/scene-rainy-cafe-v36.webp" alt="" draggable="false" loading="lazy"></div>
+          <div class="scene-custom-world-layer scene-world-sunset"><img src="/assets/illustrations/scene-sunset-golden.webp" alt="" draggable="false" loading="lazy"></div>
           <div class="scene-custom-world-layer scene-world-cozy-library"><img src="/assets/illustrations/scene-cozy-library-v36.webp" alt="" draggable="false" loading="lazy"></div>
           <div class="scene-custom-world-layer scene-world-ocean-deck"><img src="/assets/illustrations/scene-ocean-deck-v36.webp" alt="" draggable="false" loading="lazy"></div>
-          <div class="scene-custom-world-layer scene-world-snowy-chalet"><img src="/assets/illustrations/office-snow.webp" alt="" draggable="false" loading="lazy"></div>
+          <div class="scene-custom-world-layer scene-world-snowy-chalet"><img src="/assets/illustrations/scene-snowy-chalet.webp" alt="" draggable="false" loading="lazy"></div>
           <div class="scene-custom-world-layer scene-world-aurora-night"><img src="/assets/illustrations/scene-aurora-night-v36.webp" alt="" draggable="false" loading="lazy"></div>
           <div class="scene-custom-world-layer scene-world-misty-harbor">
-            <img src="/assets/illustrations/office-fog.webp" alt="" draggable="false" loading="lazy">
+            <img src="/assets/illustrations/scene-misty-harbor.webp" alt="" draggable="false" loading="lazy">
             <img class="misty-harbor-bird" src="/assets/ui-art/ambient-bird.webp" alt="" draggable="false" loading="lazy">
           </div>
 
@@ -350,7 +352,7 @@
         <div class="panel">
           <div class="panel-head"><div><span class="eyebrow">ACCESSORIES &amp; OUTFITS</span><h2>桌宠同步配饰与服饰</h2></div></div>
           <small class="sub-eyebrow">同步配饰（桌宠实时佩戴）</small>
-          <div class="unlocks large" id="growthAccessories"></div>
+          <div class="growth-card-grid" id="growthAccessories"></div>
           <small class="sub-eyebrow" style="margin-top:14px;display:block;">主题服装</small>
           <div class="unlocks large" id="growthOutfits"></div>
           <small class="sub-eyebrow" style="margin-top:14px;display:block;">环境氛围特效</small>
@@ -386,6 +388,7 @@
 
 <div class="donate-modal hidden" id="donateModal"><div class="donate-backdrop" id="donateBackdrop"></div><div class="donate-dialog"><button class="modal-close" id="donateClose">×</button><div class="brand-ribbon">THANK YOU</div><h3>请鹈鹕喝杯咖啡</h3><p>自愿打赏，完全不影响功能。</p><div class="qr-wrap"><img id="wechatQr" src="/assets/wechat_qr.png" alt="微信收款码"><div id="qrFallback" class="qr-fallback">请将你的微信收款码命名为 <code>wechat_qr.png</code> 放入 <code>web/assets/</code></div></div></div></div>
 
+<script src="/assets/studio-atmosphere.js"></script>
 <script src="/assets/app.js"></script>
 <script src="/assets/scene-director.js"></script>
 <script src="/assets/pet-fusion.js"></script>

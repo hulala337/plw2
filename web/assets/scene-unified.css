@@ -74,6 +74,7 @@
 
 /* Unlockable Full-Room Painted Worlds (Lv.1 - Lv.24) */
 #scene[data-world-scene="rainy_cafe_office"] .scene-world-rainy-cafe,
+#scene[data-world-scene="sunset_office"] .scene-world-sunset,
 #scene[data-world-scene="cozy_library_office"] .scene-world-cozy-library,
 #scene[data-world-scene="ocean_deck_office"] .scene-world-ocean-deck,
 #scene[data-world-scene="snowy_chalet_office"] .scene-world-snowy-chalet,
@@ -122,9 +123,12 @@
 
 /* Hide floating monitors on custom painted worlds that already paint bespoke desks */
 #scene[data-world-scene="rainy_cafe_office"] .scene-monitors-v36,
+#scene[data-world-scene="sunset_office"] .scene-monitors-v36,
 #scene[data-world-scene="cozy_library_office"] .scene-monitors-v36,
 #scene[data-world-scene="ocean_deck_office"] .scene-monitors-v36,
-#scene[data-world-scene="aurora_night_office"] .scene-monitors-v36 {
+#scene[data-world-scene="snowy_chalet_office"] .scene-monitors-v36,
+#scene[data-world-scene="aurora_night_office"] .scene-monitors-v36,
+#scene[data-world-scene="misty_harbor_office"] .scene-monitors-v36 {
   opacity: 0;
 }
 

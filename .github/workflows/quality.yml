@@ -21,6 +21,7 @@ jobs:
         run: python -m pytest -q tests
       - name: JavaScript syntax check
         run: |
+          node --check web/assets/studio-atmosphere.js
           node --check web/assets/app.js
           node --check web/assets/scene-director.js
           node --check web/assets/pet-fusion.js

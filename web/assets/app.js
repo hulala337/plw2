@@ -33,12 +33,12 @@ const ITEM_THUMBS={
   office:'/assets/illustrations/office-day.webp',
   dual_monitor_office:'/assets/illustrations/office-hero-master.webp',
   rainy_cafe_office:'/assets/illustrations/scene-rainy-cafe-v36.webp',
-  sunset_office:'/assets/illustrations/office-evening.webp',
+  sunset_office:'/assets/illustrations/scene-sunset-golden.webp',
   cozy_library_office:'/assets/illustrations/scene-cozy-library-v36.webp',
   ocean_deck_office:'/assets/illustrations/scene-ocean-deck-v36.webp',
-  snowy_chalet_office:'/assets/illustrations/office-snow.webp',
+  snowy_chalet_office:'/assets/illustrations/scene-snowy-chalet.webp',
   aurora_night_office:'/assets/illustrations/scene-aurora-night-v36.webp',
-  misty_harbor_office:'/assets/illustrations/office-fog.webp',
+  misty_harbor_office:'/assets/illustrations/scene-misty-harbor.webp',
   classic:'/assets/illustrations/pelican-working.webp',
   coffee_pelican:'/assets/illustrations/pelican-skin-coffee.webp',
   raincoat_pelican:'/assets/illustrations/pelican-skin-raincoat.webp',
@@ -62,7 +62,13 @@ const ITEM_THUMBS={
   coral_aquarium:'/assets/illustrations/prop-coral-aquarium.webp',
   deep_pearl_shell:'/assets/illustrations/prop-deep-pearl.webp',
   feather_quill:'/assets/illustrations/prop-feather-quill.webp',
-  golden_rod_trophy:'/assets/illustrations/prop-golden-rod.webp'
+  golden_rod_trophy:'/assets/illustrations/prop-golden-rod.webp',
+  aviator_glasses:'/assets/ui-art/acc-aviator_glasses.webp',
+  headphones:'/assets/ui-art/acc-headphones.webp',
+  warm_scarf:'/assets/ui-art/acc-warm_scarf.webp',
+  sailor_hat:'/assets/ui-art/acc-sailor_hat.webp',
+  golden_crown:'/assets/ui-art/acc-golden_crown.webp',
+  feather_brooch:'/assets/ui-art/acc-feather_brooch.webp'
 };
 const ACH_LABELS={
   first_session:'第一次 Session',ten_hours:'累计 10 小时',hundred_hours:'累计 100 小时',
@@ -230,6 +236,9 @@ function sceneState(){
       }else{
         accBadge.classList.add('hidden');
       }
+    }
+    if(window.PelicanAtmosphere){
+      window.PelicanAtmosphere.syncWearableAccessory(w.accessory);
     }
   }
   if($('pelicanState'))$('pelicanState').textContent=title;
@@ -426,6 +435,7 @@ async function loadSettings(){
   if($('idleSeconds'))$('idleSeconds').value=s.idle_seconds;
 }
 function playUiSound(){if(!soundsEnabled)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.035;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.12);o.stop(c.currentTime+.12);o.onended=()=>c.close();}catch(_e){}}
+window.playStudioChirp=playUiSound;
 async function patch(key,value){const r=await fetch('/api/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({[key]:value})});if(!r.ok)throw new Error(`settings ${r.status}`);return r.json();}
 async function saveSetting(key,value,after){try{await patch(key,value);if(after)await after();}catch(e){console.error(e);await loadSettings();if(key==='weather_enabled')renderWeather();}}
 
@@ -586,8 +596,9 @@ function renderGrowth(){
   if($('growthScenes'))$('growthScenes').innerHTML=renderVisualCards(g.collection?.scenes,'scene');
   if($('growthPelicans'))$('growthPelicans').innerHTML=renderVisualCards(g.collection?.pelicans,'pelican');
   if($('growthDecorations'))$('growthDecorations').innerHTML=renderVisualCards(g.collection?.decorations,'decoration');
+  if($('growthAccessories'))$('growthAccessories').innerHTML=renderVisualCards(g.collection?.accessories,'accessory');
 
-  [['outfits','growthOutfits','outfit'],['accessories','growthAccessories','accessory'],['effects','growthEffects','effect']].forEach(([key,id,slot])=>{
+  [['outfits','growthOutfits','outfit'],['effects','growthEffects','effect']].forEach(([key,id,slot])=>{
     const el=$(id);
     if(!el)return;
     el.innerHTML=(g.collection?.[key]||[]).map(x=>{

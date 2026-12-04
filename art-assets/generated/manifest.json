@@ -13,9 +13,9 @@
     {
       "id": "desk-keyboard-v36",
       "path": "web/assets/illustrations/desk-keyboard-v36.svg",
-      "sha256": "1e1011bf77f70f4ce95df2da175aca5755cdb3b7854f261bc03cac52017c952d",
+      "sha256": "643bb13f057c18ec5e13c114f775bc2899b8738f9502edf557a4ce2a7997f2e9",
       "viewBox": "0 0 512 256",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "desk-mouse-v36",
@@ -27,9 +27,9 @@
     {
       "id": "desk-notebook-v36",
       "path": "web/assets/illustrations/desk-notebook-v36.svg",
-      "sha256": "b0e2d7cd1722412b67fa0acdbbd3aad6e2ccbdaebc18e7280cdd0b84e10910d0",
+      "sha256": "465b48ade09fa608d01741a06545fbdf3e9ba4b801b7711bcd4d60a1b6519370",
       "viewBox": "0 0 384 384",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "office-board-paper-v36d",
@@ -41,254 +41,254 @@
     {
       "id": "office-board-v36",
       "path": "web/assets/illustrations/office-board-v36.svg",
-      "sha256": "df53761f38780a6579ce0e513ec7b0baabd4d559afae7d92ab6ac9f86241f148",
+      "sha256": "c3e4bd324d8ac00c110d1e13651a290b50229793aefc4ff252b536a071ec9128",
       "viewBox": "0 0 800 600",
-      "bytes": 29201
+      "bytes": 29202
     },
     {
       "id": "office-contact-shadows-v36d",
       "path": "web/assets/illustrations/office-contact-shadows-v36d.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-day",
       "path": "web/assets/illustrations/office-day.svg",
-      "sha256": "d0ac1ec0bb2d5d177df9a239234f5d027da33f667ccd35460fbf15a8ec260abf",
+      "sha256": "e6574f9a4358920fedd5b9d3a83b1f0bb4d3435af10a81fc2e6d13e4ced72bfd",
       "viewBox": "0 0 1376 768",
-      "bytes": 218142
+      "bytes": 218143
     },
     {
       "id": "office-decor-v36",
       "path": "web/assets/illustrations/office-decor-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-depth-v36",
       "path": "web/assets/illustrations/office-depth-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-desk-v36",
       "path": "web/assets/illustrations/office-desk-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-foreground-v36",
       "path": "web/assets/illustrations/office-foreground-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-glass-v36d",
       "path": "web/assets/illustrations/office-glass-v36d.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-lamp-v36",
       "path": "web/assets/illustrations/office-lamp-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-monitor-single-v36",
       "path": "web/assets/illustrations/office-monitor-single-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-monitors-triple-v36",
       "path": "web/assets/illustrations/office-monitors-triple-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-monitors-v36",
       "path": "web/assets/illustrations/office-monitors-v36.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-night",
       "path": "web/assets/illustrations/office-night.svg",
-      "sha256": "57575cb4464cc23415b55c1c83b176aceb0d9446d153d85ff4f944ea88c7a081",
+      "sha256": "07d797cef04d2d7c8d8e78b6fa162cf89937dcec61f4341416124d2728031d02",
       "viewBox": "0 0 1376 768",
-      "bytes": 179534
+      "bytes": 179535
     },
     {
       "id": "office-room-base-v36",
       "path": "web/assets/illustrations/office-room-base-v36.svg",
-      "sha256": "d0ac1ec0bb2d5d177df9a239234f5d027da33f667ccd35460fbf15a8ec260abf",
+      "sha256": "e6574f9a4358920fedd5b9d3a83b1f0bb4d3435af10a81fc2e6d13e4ced72bfd",
       "viewBox": "0 0 1376 768",
-      "bytes": 218142
+      "bytes": 218143
     },
     {
       "id": "office-screen-reflection-v36d",
       "path": "web/assets/illustrations/office-screen-reflection-v36d.svg",
-      "sha256": "70e1ad36d81c7573aad1c7e58962b5f4118378501dfc87401eb12385e9c3664c",
+      "sha256": "c0ad816e1d6d81e1e2734ce79f765ce01d611a48917c0e23a6784ecbadb59ea5",
       "viewBox": "0 0 1376 768",
-      "bytes": 70
+      "bytes": 71
     },
     {
       "id": "office-window-cloud-v36",
       "path": "web/assets/illustrations/office-window-cloud-v36.svg",
-      "sha256": "a895aac42080eb41db38b03848d19dd4202b2ec1616f2e34e6a3f1aee25c6a8d",
+      "sha256": "18c9f16416914b1580ea9df7f6e241f1fdbcff068373265519f7df76d05860df",
       "viewBox": "0 0 1376 768",
-      "bytes": 191518
+      "bytes": 191519
     },
     {
       "id": "office-window-day-v36",
       "path": "web/assets/illustrations/office-window-day-v36.svg",
-      "sha256": "d0ac1ec0bb2d5d177df9a239234f5d027da33f667ccd35460fbf15a8ec260abf",
+      "sha256": "e6574f9a4358920fedd5b9d3a83b1f0bb4d3435af10a81fc2e6d13e4ced72bfd",
       "viewBox": "0 0 1376 768",
-      "bytes": 218142
+      "bytes": 218143
     },
     {
       "id": "office-window-night-v36",
       "path": "web/assets/illustrations/office-window-night-v36.svg",
-      "sha256": "57575cb4464cc23415b55c1c83b176aceb0d9446d153d85ff4f944ea88c7a081",
+      "sha256": "07d797cef04d2d7c8d8e78b6fa162cf89937dcec61f4341416124d2728031d02",
       "viewBox": "0 0 1376 768",
-      "bytes": 179534
+      "bytes": 179535
     },
     {
       "id": "office-window-rain-v36",
       "path": "web/assets/illustrations/office-window-rain-v36.svg",
-      "sha256": "2392e42cb8b17e87ee0be3695ab5757f5f7053a6132687f55673041d0cdec8b0",
+      "sha256": "b179d2e97b8e69e4fc6b223b3fa145d1957d9cb6fc3765fb85ed301bfb09ca7c",
       "viewBox": "0 0 1376 768",
-      "bytes": 186482
+      "bytes": 186483
     },
     {
       "id": "pelican-desk-life",
       "path": "web/assets/illustrations/pelican-desk-life.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-eye-whites-v36",
       "path": "web/assets/illustrations/pelican-eye-whites-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-eyelid-left-v36",
       "path": "web/assets/illustrations/pelican-eyelid-left-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-eyelid-right-v36",
       "path": "web/assets/illustrations/pelican-eyelid-right-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-eyes-v36",
       "path": "web/assets/illustrations/pelican-eyes-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-life-overlay",
       "path": "web/assets/illustrations/pelican-life-overlay.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-mini",
       "path": "web/assets/illustrations/pelican-mini.svg",
-      "sha256": "c8702f524f40f73f2331d227b5f55f630ff78e40dfedbea9165d8a54aa3e6031",
+      "sha256": "e15f623e9ac7f5377480152a0e3225a550ed3fb3d34cbdfa8724b765440861e3",
       "viewBox": "0 0 512 512",
-      "bytes": 28954
+      "bytes": 28955
     },
     {
       "id": "pelican-pupil-left-v36",
       "path": "web/assets/illustrations/pelican-pupil-left-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-pupil-right-v36",
       "path": "web/assets/illustrations/pelican-pupil-right-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-pupil-think-left-v36",
       "path": "web/assets/illustrations/pelican-pupil-think-left-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-pupil-think-right-v36",
       "path": "web/assets/illustrations/pelican-pupil-think-right-v36.svg",
-      "sha256": "cee1071dcf378580a111f3e8e005f424f586c45b462da0ef9cc659bd82e292b4",
+      "sha256": "618709b62350f88af9b0d673f02359b9290ef1ce713ca55b1830fcfa0cb8fc37",
       "viewBox": "0 0 520 520",
-      "bytes": 69
+      "bytes": 70
     },
     {
       "id": "pelican-resting",
       "path": "web/assets/illustrations/pelican-resting.svg",
-      "sha256": "94eb1ec2ff5c4fe714cb1b55fade5ef90c9489cd1c260179b89570845fe01648",
+      "sha256": "beffddcc67015a1d1e270a694f44a45a92d3fa27208ac3a958fa0acdab127dd4",
       "viewBox": "0 0 768 768",
-      "bytes": 54186
+      "bytes": 54187
     },
     {
       "id": "pelican-skin-captain",
       "path": "web/assets/illustrations/pelican-skin-captain.svg",
-      "sha256": "b8ec7a03efcac824be3db12c50ba2546c4b68f2367544eb421115f763ffbb0a3",
+      "sha256": "a0b5656b22115e711d656bda5ee51320f14b66de162ee84fa9b78ee676e762bf",
       "viewBox": "0 0 387 420",
-      "bytes": 31350
+      "bytes": 31351
     },
     {
       "id": "pelican-skin-raincoat",
       "path": "web/assets/illustrations/pelican-skin-raincoat.svg",
-      "sha256": "ab2c679b83f7ed403a927e7ee4226ba9955af400435ed1daf0798581b51da347",
+      "sha256": "451f77836ae411749232638889f27a6ee57d767f36ce18bd8060d87dd9d85f7d",
       "viewBox": "0 0 392 420",
-      "bytes": 38514
+      "bytes": 38515
     },
     {
       "id": "pelican-skin-scholar",
       "path": "web/assets/illustrations/pelican-skin-scholar.svg",
-      "sha256": "5e0accafc2b0a9bda2159b0d8fb26f71d7962217863a9a47cd1978e1a627b25e",
+      "sha256": "de591f1f731d253ccddb80af196f50827e03bbb9c83880954b41dcbfb1165971",
       "viewBox": "0 0 381 420",
-      "bytes": 37722
+      "bytes": 37723
     },
     {
       "id": "pelican-skin-starlight",
       "path": "web/assets/illustrations/pelican-skin-starlight.svg",
-      "sha256": "1df08b4664c6633a1800078fdf0cddc1680d40a4c85ef3178a85fc7e47e01c6b",
+      "sha256": "05d9be8fa14ace83c8a5de9d4e2f55b25699294e9b6d6ba3fa447be1dde1d8a4",
       "viewBox": "0 0 397 420",
-      "bytes": 35718
+      "bytes": 35719
     },
     {
       "id": "pelican-tired",
       "path": "web/assets/illustrations/pelican-tired.svg",
-      "sha256": "2f6b9b7eed894a5abdb61fc796381b9ee1a41d2c7a060e3c0d05c5de99021cba",
+      "sha256": "00dd03e7d476c46a7f6e3b9ad644be33786f89155c860eca976984a07c2597ed",
       "viewBox": "0 0 768 768",
-      "bytes": 52554
+      "bytes": 52555
     },
     {
       "id": "pelican-typing-marks-v36",
@@ -300,107 +300,107 @@
     {
       "id": "pelican-v36-coffee",
       "path": "web/assets/illustrations/pelican-v36-coffee.svg",
-      "sha256": "df0f8a3ff3db8d35164a4921e5123b4c1a192c3589819d0a4ebf3c94a88b7260",
+      "sha256": "c48ee8d0c2540603d7e34e2f981c8b43dffa1ab66dea4415f8809f48e28527f2",
       "viewBox": "0 0 768 768",
-      "bytes": 58970
+      "bytes": 58971
     },
     {
       "id": "pelican-v36-resting",
       "path": "web/assets/illustrations/pelican-v36-resting.svg",
-      "sha256": "94eb1ec2ff5c4fe714cb1b55fade5ef90c9489cd1c260179b89570845fe01648",
+      "sha256": "beffddcc67015a1d1e270a694f44a45a92d3fa27208ac3a958fa0acdab127dd4",
       "viewBox": "0 0 768 768",
-      "bytes": 54186
+      "bytes": 54187
     },
     {
       "id": "pelican-v36-thinking",
       "path": "web/assets/illustrations/pelican-v36-thinking.svg",
-      "sha256": "6d6747fb9985ad28cd851211d15b86c877aeaf10a81f5d6bf48e07844ef8a91b",
+      "sha256": "c4d50d9b5b5aeb685c3bd21dadea208cc6a8d91c608937be81cc1013c1fa5195",
       "viewBox": "0 0 768 768",
-      "bytes": 57682
+      "bytes": 57683
     },
     {
       "id": "pelican-v36-tired",
       "path": "web/assets/illustrations/pelican-v36-tired.svg",
-      "sha256": "2f6b9b7eed894a5abdb61fc796381b9ee1a41d2c7a060e3c0d05c5de99021cba",
+      "sha256": "00dd03e7d476c46a7f6e3b9ad644be33786f89155c860eca976984a07c2597ed",
       "viewBox": "0 0 768 768",
-      "bytes": 52554
+      "bytes": 52555
     },
     {
       "id": "pelican-v36-working",
       "path": "web/assets/illustrations/pelican-v36-working.svg",
-      "sha256": "f68f6188d4c712c1b22fd5012c8b0435224e7bc17b5d58774c4b511169113dea",
+      "sha256": "f5396ba31a5d625f5803aa9e004490f095ffab9aee88dc673080ab8e0de2bd07",
       "viewBox": "0 0 768 768",
-      "bytes": 69442
+      "bytes": 69443
     },
     {
       "id": "pelican-working",
       "path": "web/assets/illustrations/pelican-working.svg",
-      "sha256": "f68f6188d4c712c1b22fd5012c8b0435224e7bc17b5d58774c4b511169113dea",
+      "sha256": "f5396ba31a5d625f5803aa9e004490f095ffab9aee88dc673080ab8e0de2bd07",
       "viewBox": "0 0 768 768",
-      "bytes": 69442
+      "bytes": 69443
     },
     {
       "id": "prop-captain-hat",
       "path": "web/assets/illustrations/prop-captain-hat.svg",
-      "sha256": "4036d4d7cda35e19eef5e832658912342841650a31975a6e3f4fc64049fc08b0",
+      "sha256": "8e3b0f6916a66869272df46256178af51a803b99832e39770e56a7579ec6bc11",
       "viewBox": "0 0 228 232",
-      "bytes": 14250
+      "bytes": 14251
     },
     {
       "id": "prop-coral-aquarium",
       "path": "web/assets/illustrations/prop-coral-aquarium.svg",
-      "sha256": "4d0a513a516da65b2d1a267be195a3b168f1e98251359455cd0082cba315d894",
+      "sha256": "685e180b08545a0326683936ad36ab741ca07df797a0493b37c1b3d090153953",
       "viewBox": "0 0 228 260",
-      "bytes": 21982
+      "bytes": 21983
     },
     {
       "id": "prop-deep-pearl",
       "path": "web/assets/illustrations/prop-deep-pearl.svg",
-      "sha256": "f0b564649e6f503746f37a36b3aa12d92af5657b1738f7de7764c071bc18e19c",
+      "sha256": "6654861dcaa91f65fc355c0f1f08b858f928bca60fb7d54debfc156240f77553",
       "viewBox": "0 0 233 246",
-      "bytes": 16222
+      "bytes": 16223
     },
     {
       "id": "prop-golden-rod",
       "path": "web/assets/illustrations/prop-golden-rod.svg",
-      "sha256": "6240460ba532c75ec0d8948451d77537b6906c498899ec2cd7a106f1d8f0b3b9",
+      "sha256": "6f7d00b1ab991be9de461df4324f0f8f99b793c33afab01abf1d701c79a00320",
       "viewBox": "0 0 184 274",
-      "bytes": 17218
+      "bytes": 17219
     },
     {
       "id": "prop-nautical-globe",
       "path": "web/assets/illustrations/prop-nautical-globe.svg",
-      "sha256": "02538f66e9d3a254237861ab6d8d01753456c56dd93803f80a8cdcf6cb0e7ca0",
+      "sha256": "527137d9c6d40f0492cf74dcf408497fb8fa837dbf8a5e4d5fc1207ea181d01b",
       "viewBox": "0 0 198 280",
-      "bytes": 21766
+      "bytes": 21767
     },
     {
       "id": "prop-pomodoro-clock",
       "path": "web/assets/illustrations/prop-pomodoro-clock.svg",
-      "sha256": "e0c774c16b66fa3245c78b01387de24b64efb05423c109bfc7ee0b398eee6da4",
+      "sha256": "a9f5688cc603a6fc170c41b0ba9844375e10773d155ec860c415553848205e0d",
       "viewBox": "0 0 212 211",
-      "bytes": 11534
+      "bytes": 11535
     },
     {
       "id": "prop-pourover-carafe",
       "path": "web/assets/illustrations/prop-pourover-carafe.svg",
-      "sha256": "865fe275310e5d10761c703b35f2fddf4fe27d2148e938cd87032c0327703104",
+      "sha256": "15e19933448e6309234d128a7b6a8a6f6207472bbe27b2fdb2a86a03b1aba478",
       "viewBox": "0 0 215 277",
-      "bytes": 21262
+      "bytes": 21263
     },
     {
       "id": "prop-succulent-trio",
       "path": "web/assets/illustrations/prop-succulent-trio.svg",
-      "sha256": "f1ae54154cbea5a5bde3573d858c599b317495e0fd33f9787e17171b3e998ef3",
+      "sha256": "a658e6387a10701774f82bcb602be3c78f8b91594416b391769faf7f875849ed",
       "viewBox": "0 0 279 199",
-      "bytes": 17638
+      "bytes": 17639
     },
     {
       "id": "prop-vinyl-player",
       "path": "web/assets/illustrations/prop-vinyl-player.svg",
-      "sha256": "0a14f335bb68e188a645a3ecce89534d7197d01e3dabf5f40d091c481ee87f13",
+      "sha256": "81b5806e3ea3112903e0d60e0e0389baed80b964a0fa9831bad4f84ba4aad369",
       "viewBox": "0 0 280 204",
-      "bytes": 19266
+      "bytes": 19267
     },
     {
       "id": "rain",
@@ -412,30 +412,30 @@
     {
       "id": "scene-aurora-night-v36",
       "path": "web/assets/illustrations/scene-aurora-night-v36.svg",
-      "sha256": "caa31d7224831bd3c83c4b616f180193accbd98199db118b5ff2ce8f72a81cce",
+      "sha256": "899ca5a71f80f236ebacaa1dc682e718f81b7de82e153b2add345809791a5f32",
       "viewBox": "0 0 1280 699",
-      "bytes": 154905
+      "bytes": 154906
     },
     {
       "id": "scene-cozy-library-v36",
       "path": "web/assets/illustrations/scene-cozy-library-v36.svg",
-      "sha256": "677151f1969f0d5379aed619a7fade5314531163d2ae08f5c291ee1b915fca87",
+      "sha256": "3357b46ab3035fa7b3c04804284caad5bbca88ac68466fc981ac0069f35a36a7",
       "viewBox": "0 0 1280 699",
-      "bytes": 159829
+      "bytes": 159830
     },
     {
       "id": "scene-ocean-deck-v36",
       "path": "web/assets/illustrations/scene-ocean-deck-v36.svg",
-      "sha256": "6e47a737e86d75146c9423cd45cb5890bcbfea5a4617b7f2919ae664cfb10a49",
+      "sha256": "dc24951bff4c1e498e827f7a267c8f505303bba48351ede38c8d94439df5405d",
       "viewBox": "0 0 1280 699",
-      "bytes": 151801
+      "bytes": 151802
     },
     {
       "id": "scene-rainy-cafe-v36",
       "path": "web/assets/illustrations/scene-rainy-cafe-v36.svg",
-      "sha256": "596032642bbe9fdcd14a62e6d90d4ecf36ad409ee534eec563a450866ee6ee75",
+      "sha256": "8cdb38898a56478aedf8a8b05c6f4b9d682d664afe61c99e415e95b09fa45129",
       "viewBox": "0 0 1280 699",
-      "bytes": 151141
+      "bytes": 151142
     },
     {
       "id": "snow-overlay",

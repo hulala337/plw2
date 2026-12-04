@@ -2,13 +2,13 @@
   let pomoState = null;
 
   const FISH_META = {
-    small_fry: { name: '银鳞小鱼', icon: '/assets/ui-art/catch-small_fry.svg', rare: false },
-    silver_carp: { name: '白羽银鲳', icon: '/assets/ui-art/catch-silver_carp.svg', rare: false },
-    salmon: { name: '琥珀三文鱼', icon: '/assets/ui-art/catch-salmon.svg', rare: false },
-    lobster: { name: '深海红龙虾', icon: '/assets/ui-art/catch-lobster.svg', rare: true },
-    golden_koi: { name: '黄金锦鲤', icon: '/assets/ui-art/catch-golden_koi.svg', rare: true },
-    silver_feather_fish: { name: '银羽飞鱼', icon: '/assets/ui-art/catch-silver_feather_fish.svg', rare: true },
-    deep_pearl: { name: '深海夜明珠', icon: '/assets/ui-art/catch-deep_pearl.svg', rare: true },
+    small_fry: { name: '银鳞小鱼', icon: '/assets/ui-art/catch-small_fry.webp', rare: false },
+    silver_carp: { name: '白羽银鲳', icon: '/assets/ui-art/catch-silver_carp.webp', rare: false },
+    salmon: { name: '琥珀三文鱼', icon: '/assets/ui-art/catch-salmon.webp', rare: false },
+    lobster: { name: '深海红龙虾', icon: '/assets/ui-art/catch-lobster.webp', rare: true },
+    golden_koi: { name: '黄金锦鲤', icon: '/assets/ui-art/catch-golden_koi.webp', rare: true },
+    silver_feather_fish: { name: '银羽飞鱼', icon: '/assets/ui-art/catch-silver_feather_fish.webp', rare: true },
+    deep_pearl: { name: '深海夜明珠', icon: '/assets/ui-art/catch-deep_pearl.webp', rare: true },
   };
 
   function fmtCountdown(sec) {
@@ -70,7 +70,7 @@
     }
     strip.innerHTML = entries
       .map(([cid, count]) => {
-        const meta = FISH_META[cid] || { name: cid, icon: '/assets/ui-art/catch-small_fry.svg', rare: false };
+        const meta = FISH_META[cid] || { name: cid, icon: '/assets/ui-art/catch-small_fry.webp', rare: false };
         return `<button type="button" class="fish-chip ${meta.rare ? 'rare' : ''}" data-feed-cid="${cid}" title="点击投喂 1 条 ${meta.name} (+12 XP / +3 幸运)">` +
           `<img src="${meta.icon}" alt="" draggable="false"><span>${meta.name}</span><em>×${count}</em></button>`;
       })
