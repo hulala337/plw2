@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>鹈鹕办公桌宠 · Pelican Studio Pet</title>
 <link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/studio-atmosphere.css">
 </head>
 <body>
 <div class="studio-viewport" id="officeStudio">
@@ -21,12 +22,13 @@
 
     <!-- 2. Lv.1–Lv.24 可解锁主题办公环境画卷层 -->
     <div class="scene-layer scene-world scene-world-rainy-cafe"><img src="/assets/illustrations/scene-rainy-cafe-v36.webp" alt="" draggable="false" loading="lazy"></div>
+    <div class="scene-layer scene-world scene-world-sunset"><img src="/assets/illustrations/scene-sunset-golden.webp" alt="" draggable="false" loading="lazy"></div>
     <div class="scene-layer scene-world scene-world-cozy-library"><img src="/assets/illustrations/scene-cozy-library-v36.webp" alt="" draggable="false" loading="lazy"></div>
     <div class="scene-layer scene-world scene-world-ocean-deck"><img src="/assets/illustrations/scene-ocean-deck-v36.webp" alt="" draggable="false" loading="lazy"></div>
-    <div class="scene-layer scene-world scene-world-snowy-chalet"><img src="/assets/illustrations/office-snow.webp" alt="" draggable="false" loading="lazy"></div>
+    <div class="scene-layer scene-world scene-world-snowy-chalet"><img src="/assets/illustrations/scene-snowy-chalet.webp" alt="" draggable="false" loading="lazy"></div>
     <div class="scene-layer scene-world scene-world-aurora-night"><img src="/assets/illustrations/scene-aurora-night-v36.webp" alt="" draggable="false" loading="lazy"></div>
     <div class="scene-layer scene-world scene-world-misty-harbor">
-      <img src="/assets/illustrations/office-fog.webp" alt="" draggable="false" loading="lazy">
+      <img src="/assets/illustrations/scene-misty-harbor.webp" alt="" draggable="false" loading="lazy">
       <img class="misty-harbor-bird" src="/assets/ui-art/ambient-bird.webp" alt="" draggable="false" loading="lazy">
     </div>
 
@@ -190,7 +192,7 @@
       <div class="pet-emote-fx" id="petEmoteFx" aria-hidden="true"></div>
 
       <img class="pelican-state pelican-working" src="/assets/illustrations/pelican-working.webp" alt="" draggable="false">
-      <img class="pelican-state pelican-slacking" src="/assets/illustrations/pelican-coffee.webp" alt="" draggable="false">
+      <img class="pelican-state pelican-slacking" src="/assets/illustrations/pelican-slacking-boba.webp" alt="" draggable="false">
       <img class="pelican-state pelican-thinking" src="/assets/illustrations/pelican-thinking.webp" alt="" draggable="false" loading="lazy">
       <img class="pelican-state pelican-celebrating" src="/assets/illustrations/pelican-celebrating.webp" alt="" draggable="false">
       <img class="pelican-state pelican-tired" src="/assets/illustrations/pelican-tired.webp" alt="" draggable="false" loading="lazy">
@@ -293,11 +295,11 @@
         <div class="dtab-pane hidden" id="dtab-pelicans"><div class="card-grid" id="growthPelicans"></div></div>
         <div class="dtab-pane hidden" id="dtab-decorations"><div class="card-grid" id="growthDecorations"></div></div>
         <div class="dtab-pane hidden" id="dtab-extras">
-          <small class="pane-label">头饰与穿搭配件</small>
-          <div class="chip-grid" id="growthAccessories"></div>
-          <small class="pane-label">主题服装</small>
+          <small class="pane-label">头饰与穿搭配件（装备后同步展示于桌宠身旁）</small>
+          <div class="card-grid" id="growthAccessories"></div>
+          <small class="pane-label" style="margin-top:10px;">主题服装</small>
           <div class="chip-grid" id="growthOutfits"></div>
-          <small class="pane-label">办公环境氛围特效</small>
+          <small class="pane-label">办公环境体积光与氛围粒子特效</small>
           <div class="chip-grid" id="growthEffects"></div>
         </div>
         <div class="dtab-pane hidden" id="dtab-medals">
@@ -336,6 +338,7 @@
 
   </div>
 </div>
+<script src="/assets/studio-atmosphere.js"></script>
 <script src="/assets/app.js"></script>
 </body>
 </html>

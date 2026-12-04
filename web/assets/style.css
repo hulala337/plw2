@@ -96,6 +96,7 @@ button { cursor: pointer; border: 0; }
 #scene[data-weather="snow"] .scene-snow-fx { opacity: 0.9; }
 
 #scene[data-world-scene="rainy_cafe_office"] .scene-world-rainy-cafe,
+#scene[data-world-scene="sunset_office"] .scene-world-sunset,
 #scene[data-world-scene="cozy_library_office"] .scene-world-cozy-library,
 #scene[data-world-scene="ocean_deck_office"] .scene-world-ocean-deck,
 #scene[data-world-scene="snowy_chalet_office"] .scene-world-snowy-chalet,
@@ -188,14 +189,29 @@ button { cursor: pointer; border: 0; }
 .studio-sticker::before {
   content: "";
   position: absolute;
-  top: 4px;
+  top: 3px;
   left: 50%;
-  transform: translateX(-50%);
-  width: 28px;
-  height: 7px;
+  transform: translateX(-50%) rotate(-1.5deg);
+  width: 34px;
+  height: 8px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.65);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.78) 0 4px,
+    rgba(255, 255, 255, 0.45) 4px 8px
+  );
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.studio-sticker::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 50%, rgba(0, 0, 0, 0.08) 51%);
+  border-top-left-radius: 3px;
+  pointer-events: none;
 }
 .studio-sticker.yellow { background: linear-gradient(155deg, #fef9c3, #fde047); color: #713f12; }
 .studio-sticker.pink { background: linear-gradient(155deg, #fce7f3, #fbcfe8); color: #831843; }
@@ -237,10 +253,10 @@ button { cursor: pointer; border: 0; }
 /* Hover Zoom-In Showcase! */
 .studio-sticker:hover {
   z-index: 95;
-  width: 158px;
-  max-height: 220px;
-  transform: translate(-50%, -50%) rotate(0deg) scale(1.48);
-  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.36);
+  width: 162px;
+  max-height: 226px;
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.52);
+  box-shadow: 0 22px 42px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
 }
 .studio-sticker.edge-right:hover {
   transform: translate(-78%, -50%) rotate(0deg) scale(1.48);
@@ -317,19 +333,22 @@ button { cursor: pointer; border: 0; }
 }
 .monitor-frame {
   position: relative;
-  background: linear-gradient(180deg, #1e293b, #0f172a);
-  border: 6px solid #263548;
-  border-bottom-width: 24px;
-  border-radius: 14px;
+  background: linear-gradient(180deg, #27364b 0%, #111b2c 100%);
+  border: 6px solid #2b3c52;
+  border-bottom-width: 25px;
+  border-radius: 15px;
   box-shadow:
-    0 18px 34px rgba(10, 20, 32, 0.38),
-    inset 0 0 0 1px rgba(148, 163, 184, 0.22);
+    0 22px 42px rgba(8, 16, 28, 0.46),
+    0 2px 0 rgba(255, 255, 255, 0.18) inset,
+    0 0 0 1px rgba(15, 23, 42, 0.85);
   overflow: hidden;
 }
 .monitor-glare {
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, transparent 38%);
+  background:
+    linear-gradient(122deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 28%, transparent 42%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
   pointer-events: none;
   z-index: 5;
 }
@@ -629,23 +648,23 @@ button { cursor: pointer; border: 0; }
 #scene.celebrating .pelican-celebrating,
 #scene.reminder-alert .pelican-celebrating { opacity: 1; }
 
-/* Equipped custom Pelican skins (override idle/working, yield to exaggerated reminder jump!) */
-#scene:not(.reminder-alert)[data-pelican-skin="coffee_pelican"] .pelican-skin-coffee,
-#scene:not(.reminder-alert)[data-pelican-skin="raincoat_pelican"] .pelican-skin-raincoat,
-#scene:not(.reminder-alert)[data-pelican-skin="explorer_pelican"] .pelican-skin-explorer,
-#scene:not(.reminder-alert)[data-pelican-skin="scholar_pelican"] .pelican-skin-scholar,
-#scene:not(.reminder-alert)[data-pelican-skin="captain_pelican"] .pelican-skin-captain,
-#scene:not(.reminder-alert)[data-pelican-skin="starlight_pelican"] .pelican-skin-starlight,
-#scene:not(.reminder-alert)[data-pelican-skin="champion_pelican"] .pelican-skin-champion {
+/* Equipped custom Pelican skins (yield cleanly to sleeping pose & exaggerated reminder jump!) */
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="coffee_pelican"] .pelican-skin-coffee,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="raincoat_pelican"] .pelican-skin-raincoat,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="explorer_pelican"] .pelican-skin-explorer,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="scholar_pelican"] .pelican-skin-scholar,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="captain_pelican"] .pelican-skin-captain,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="starlight_pelican"] .pelican-skin-starlight,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="champion_pelican"] .pelican-skin-champion {
   opacity: 1;
 }
-#scene:not(.reminder-alert)[data-pelican-skin="coffee_pelican"] .pelican-state,
-#scene:not(.reminder-alert)[data-pelican-skin="raincoat_pelican"] .pelican-state,
-#scene:not(.reminder-alert)[data-pelican-skin="explorer_pelican"] .pelican-state,
-#scene:not(.reminder-alert)[data-pelican-skin="scholar_pelican"] .pelican-state,
-#scene:not(.reminder-alert)[data-pelican-skin="captain_pelican"] .pelican-state,
-#scene:not(.reminder-alert)[data-pelican-skin="starlight_pelican"] .pelican-state,
-#scene:not(.reminder-alert)[data-pelican-skin="champion_pelican"] .pelican-state {
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="coffee_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="raincoat_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="explorer_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="scholar_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="captain_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="starlight_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="champion_pelican"] .pelican-state {
   opacity: 0 !important;
 }
 

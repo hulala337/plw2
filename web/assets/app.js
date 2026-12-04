@@ -36,12 +36,12 @@ const ITEM_THUMBS = {
   office: '/assets/illustrations/office-day.webp',
   dual_monitor_office: '/assets/illustrations/office-hero-master.webp',
   rainy_cafe_office: '/assets/illustrations/scene-rainy-cafe-v36.webp',
-  sunset_office: '/assets/illustrations/office-evening.webp',
+  sunset_office: '/assets/illustrations/scene-sunset-golden.webp',
   cozy_library_office: '/assets/illustrations/scene-cozy-library-v36.webp',
   ocean_deck_office: '/assets/illustrations/scene-ocean-deck-v36.webp',
-  snowy_chalet_office: '/assets/illustrations/office-snow.webp',
+  snowy_chalet_office: '/assets/illustrations/scene-snowy-chalet.webp',
   aurora_night_office: '/assets/illustrations/scene-aurora-night-v36.webp',
-  misty_harbor_office: '/assets/illustrations/office-fog.webp',
+  misty_harbor_office: '/assets/illustrations/scene-misty-harbor.webp',
   classic: '/assets/illustrations/pelican-working.webp',
   coffee_pelican: '/assets/illustrations/pelican-skin-coffee.webp',
   raincoat_pelican: '/assets/illustrations/pelican-skin-raincoat.webp',
@@ -66,6 +66,12 @@ const ITEM_THUMBS = {
   deep_pearl_shell: '/assets/illustrations/prop-deep-pearl.webp',
   feather_quill: '/assets/illustrations/prop-feather-quill.webp',
   golden_rod_trophy: '/assets/illustrations/prop-golden-rod.webp',
+  aviator_glasses: '/assets/ui-art/acc-aviator_glasses.webp',
+  headphones: '/assets/ui-art/acc-headphones.webp',
+  warm_scarf: '/assets/ui-art/acc-warm_scarf.webp',
+  sailor_hat: '/assets/ui-art/acc-sailor_hat.webp',
+  golden_crown: '/assets/ui-art/acc-golden_crown.webp',
+  feather_brooch: '/assets/ui-art/acc-feather_brooch.webp',
 };
 
 const ACH_MEDALS = {
@@ -93,13 +99,13 @@ const WEATHER_ART = {
 };
 
 const FISH_META = {
-  small_fry: { name: '银鳞小鱼', icon: '/assets/ui-art/catch-small_fry.svg', rare: false },
-  silver_carp: { name: '白羽银鲳', icon: '/assets/ui-art/catch-silver_carp.svg', rare: false },
-  salmon: { name: '琥珀三文鱼', icon: '/assets/ui-art/catch-salmon.svg', rare: false },
-  lobster: { name: '深海红龙虾', icon: '/assets/ui-art/catch-lobster.svg', rare: true },
-  golden_koi: { name: '黄金锦鲤', icon: '/assets/ui-art/catch-golden_koi.svg', rare: true },
-  silver_feather_fish: { name: '银羽飞鱼', icon: '/assets/ui-art/catch-silver_feather_fish.svg', rare: true },
-  deep_pearl: { name: '深海夜明珠', icon: '/assets/ui-art/catch-deep_pearl.svg', rare: true },
+  small_fry: { name: '银鳞小鱼', icon: '/assets/ui-art/catch-small_fry.webp', rare: false },
+  silver_carp: { name: '白羽银鲳', icon: '/assets/ui-art/catch-silver_carp.webp', rare: false },
+  salmon: { name: '琥珀三文鱼', icon: '/assets/ui-art/catch-salmon.webp', rare: false },
+  lobster: { name: '深海红龙虾', icon: '/assets/ui-art/catch-lobster.webp', rare: true },
+  golden_koi: { name: '黄金锦鲤', icon: '/assets/ui-art/catch-golden_koi.webp', rare: true },
+  silver_feather_fish: { name: '银羽飞鱼', icon: '/assets/ui-art/catch-silver_feather_fish.webp', rare: true },
+  deep_pearl: { name: '深海夜明珠', icon: '/assets/ui-art/catch-deep_pearl.webp', rare: true },
 };
 
 const SLIDE_TITLES = ['实时脉搏', '24h 行为光谱', '节奏与分布', '成长与鱼篓', '定时提醒'];
@@ -168,7 +174,7 @@ function playTone(kind = 'tap') {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes = kind === 'alert' ? [659.25, 880, 1046.5, 1318.5] : [784, 1046.5];
+    const notes = kind === 'alert' ? [659.25, 880, 1046.5, 1318.5] : kind === 'chirp' ? [880, 1174.66, 1396.9] : [784, 1046.5];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -185,6 +191,7 @@ function playTone(kind = 'tap') {
     });
   } catch (_) {}
 }
+window.playStudioChirp = () => playTone('chirp');
 
 /* -------------------------------------------------------------------------
  * 2. Desk Computer Monitor Channel Switcher (Auto-Carousel & Manual)
@@ -235,6 +242,7 @@ function renderStudioWorld() {
     kb.classList.remove('pulse');
     void kb.offsetWidth;
     kb.classList.add('pulse');
+    if (window.PelicanAtmosphere) window.PelicanAtmosphere.burst('keystroke', 0.51, 0.90);
   }
   if (state.lastMousePx !== null && curMouse > state.lastMousePx + 40) {
     const ms = $('deskMouseProp');
@@ -331,6 +339,9 @@ function renderStudioWorld() {
     accBadge.classList.remove('hidden');
   } else {
     accBadge.classList.add('hidden');
+  }
+  if (window.PelicanAtmosphere) {
+    window.PelicanAtmosphere.syncWearableAccessory(w.accessory);
   }
 
   state.windowOnTop = Boolean(w.window_on_top);
@@ -613,9 +624,9 @@ function renderGrowthAndFishing() {
   $('growthScenes').innerHTML = buildCards(g.collection?.scenes, 'scene');
   $('growthPelicans').innerHTML = buildCards(g.collection?.pelicans, 'pelican');
   $('growthDecorations').innerHTML = buildCards(g.collection?.decorations, 'decoration');
+  $('growthAccessories').innerHTML = buildCards(g.collection?.accessories, 'accessory');
 
   [
-    ['accessories', 'growthAccessories', 'accessory'],
     ['outfits', 'growthOutfits', 'outfit'],
     ['effects', 'growthEffects', 'effect'],
   ].forEach(([key, domId, slot]) => {
@@ -685,7 +696,7 @@ function renderFishingStatus(f) {
   $('drawerPouchStrip').innerHTML = entries.length
     ? entries
         .map(([cid, cnt]) => {
-          const meta = FISH_META[cid] || { name: cid, icon: '/assets/ui-art/catch-small_fry.svg', rare: false };
+          const meta = FISH_META[cid] || { name: cid, icon: '/assets/ui-art/catch-small_fry.webp', rare: false };
           return `<button type="button" class="fish-chip ${meta.rare ? 'rare' : ''}" data-feed-fish="${cid}"><img src="${meta.icon}" alt=""><span>${esc(meta.name)} ×${cnt}</span></button>`;
         })
         .join('')
@@ -786,6 +797,7 @@ async function refreshAll() {
     renderDeskMonitorData();
   } catch (_) {}
 }
+window.playStudioChirp = () => playTone('chirp');
 
 async function refreshGrowth() {
   try {
@@ -796,6 +808,7 @@ async function refreshGrowth() {
     }
   } catch (_) {}
 }
+window.playStudioChirp = () => playTone('chirp');
 
 async function refreshPetFishing() {
   try {
@@ -803,6 +816,7 @@ async function refreshPetFishing() {
     if (r.ok) renderFishingStatus(await r.json());
   } catch (_) {}
 }
+window.playStudioChirp = () => playTone('chirp');
 
 async function loadSettings() {
   try {
@@ -817,6 +831,7 @@ async function loadSettings() {
     $('idleSeconds').value = String(s.idle_seconds || 120);
   } catch (_) {}
 }
+window.playStudioChirp = () => playTone('chirp');
 
 async function refreshHealth() {
   try {
@@ -827,6 +842,7 @@ async function refreshHealth() {
         : `⚠ 状态: ${h.status} (${h.listener_error || '本地无头模式'})`;
   } catch (_) {}
 }
+window.playStudioChirp = () => playTone('chirp');
 
 function toggleOverlay(targetId) {
   ['tagPopover', 'reminderPopover', 'wardrobeDrawer', 'settingsPopover'].forEach((id) => {
@@ -876,6 +892,7 @@ function bindEvents() {
       const unlockStr = d.newly_unlocked?.length ? ` 🎉解锁藏品!` : '';
       $('monFishToast').textContent = `${d.rare ? '✨稀有!' : '🎣钓获'} ${d.catch_name} (+${d.xp_gained}XP)${unlockStr}`;
       playTone('tap');
+      if (window.PelicanAtmosphere) window.PelicanAtmosphere.burst(d.rare ? 'rare_catch' : 'sticker', 0.56, 0.62);
       renderFishingStatus(d.fishing);
       refreshGrowth();
     }
@@ -970,6 +987,9 @@ function bindEvents() {
       $('tagPopover').classList.add('hidden');
       playTone('tap');
       renderStickers(res.items);
+      if (window.PelicanAtmosphere && res.item) {
+        window.PelicanAtmosphere.burst('sticker', (res.item.pos_x || 25) / 100, (res.item.pos_y || 25) / 100);
+      }
       $('sceneBubble').textContent = `🐦 新贴纸「${text.slice(0, 14)}」已贴上墙啦！移上去能放大看哦～`;
     }
   };
@@ -1063,6 +1083,7 @@ function connectSse() {
     es.onerror = () => { state.sseConnected = false; };
   } catch (_) {}
 }
+window.playStudioChirp = () => playTone('chirp');
 
 // Local 1-second countdown tick for Pomodoro & Pending Reminders
 setInterval(() => {
