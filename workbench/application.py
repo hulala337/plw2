@@ -150,10 +150,11 @@ CATEGORY_LABELS = {
     "ai_coding": "AI 协同编码",
     "wechat": "微信",
     "meeting": "会议",
-    "focus": "其他工作",
-    "idle": "发呆 / 离开",
+    "slacking": "摸鱼休闲",
+    "focus": "专注工作",
+    "idle": "休息 / 离开",
 }
-CATEGORY_ORDER = ["document", "web", "excel", "ppt", "ai_coding", "wechat", "meeting", "focus", "idle"]
+CATEGORY_ORDER = ["document", "web", "excel", "ppt", "ai_coding", "wechat", "meeting", "slacking", "focus", "idle"]
 CATEGORY_ICONS = {
     "document": "▤",
     "web": "◌",
@@ -162,6 +163,7 @@ CATEGORY_ICONS = {
     "ai_coding": "🤖",
     "wechat": "◉",
     "meeting": "◍",
+    "slacking": "🐟",
     "focus": "✦",
     "idle": "☾",
 }
@@ -191,6 +193,11 @@ listener_last_mouse_event = 0.0
 pet_input_last_ts = 0.0
 pet_privacy_guard = False
 mcp_agent_active_until = 0.0
+last_key_press_ts = 0.0
+last_mouse_activity_ts = 0.0
+casual_scroll_streak = 0
+mood_override = "auto"
+mood_override_until = 0.0
 
 # Low-footprint in-memory caches invalidated on mutation or DB_PATH switch
 _cache_db_path = ""
@@ -255,6 +262,48 @@ class PomodoroStartIn(BaseModel):
     minutes: int = Field(default=25, ge=1, le=120)
     phase: str = Field(default="focus", max_length=16)
     label: str = Field(default="", max_length=40)
+
+
+class TagCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=160)
+    color: str = Field(default="yellow", max_length=24)
+    pos_x: float | None = Field(default=None, ge=4.0, le=92.0)
+    pos_y: float | None = Field(default=None, ge=6.0, le=84.0)
+
+
+class TagPatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str | None = Field(default=None, min_length=1, max_length=160)
+    color: str | None = Field(default=None, max_length=24)
+    pos_x: float | None = Field(default=None, ge=4.0, le=92.0)
+    pos_y: float | None = Field(default=None, ge=6.0, le=84.0)
+    done: bool | None = None
+
+
+class ReminderCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=140)
+    seconds_from_now: int | None = Field(default=None, ge=1, le=86400)
+    minutes_from_now: int | None = Field(default=None, ge=1, le=1440)
+    time_hm: str | None = Field(default=None, max_length=8)
+
+
+class ReminderAckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: str = Field(default="dismiss", max_length=16)
+    snooze_minutes: int = Field(default=5, ge=1, le=180)
+
+
+class WindowPinIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    on_top: bool
+
+
+class PetMoodOverrideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: str = Field(default="auto", max_length=24)
+    duration_seconds: int = Field(default=120, ge=5, le=3600)
 
 
 def db() -> __import__("sqlite3").Connection:
@@ -427,9 +476,28 @@ def init_db(force: bool = False) -> None:
             pelican_skin TEXT NOT NULL DEFAULT 'classic',
             updated_at TEXT NOT NULL DEFAULT ''
         );
+        CREATE TABLE IF NOT EXISTS sticky_tags (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            text TEXT NOT NULL,
+            color TEXT NOT NULL DEFAULT 'yellow',
+            pos_x REAL NOT NULL DEFAULT 74.0,
+            pos_y REAL NOT NULL DEFAULT 16.0,
+            tilt REAL NOT NULL DEFAULT -2.0,
+            done INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS reminders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            text TEXT NOT NULL,
+            remind_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at TEXT NOT NULL,
+            fired_at TEXT
+        );
         CREATE INDEX IF NOT EXISTS idx_activity_slices_start ON activity_slices(slice_start);
         CREATE INDEX IF NOT EXISTS idx_focus_sessions_bounds ON focus_sessions(started_at, ended_at);
         CREATE INDEX IF NOT EXISTS idx_todos_status ON todos(done, completed_at);
+        CREATE INDEX IF NOT EXISTS idx_reminders_status_time ON reminders(status, remind_at);
         """
     )
     daily_cols = {r[1] for r in conn.execute("PRAGMA table_info(daily)").fetchall()}
@@ -518,9 +586,24 @@ def mark_event() -> None:
 
 def queue_input(**kwargs) -> None:
     """Fast, exception-safe input hook path. SQLite is flushed by tracker()."""
-    global last_input_ts
+    global last_input_ts, last_key_press_ts, last_mouse_activity_ts, casual_scroll_streak
     now = time.time()
     last_input_ts = now
+    if kwargs.get("keys", 0):
+        last_key_press_ts = now
+        casual_scroll_streak = 0
+    elif (
+        kwargs.get("scroll_events", 0)
+        or kwargs.get("cursor_distance_px", 0)
+        or kwargs.get("left_click", 0)
+        or kwargs.get("right_click", 0)
+        or kwargs.get("middle_click", 0)
+    ):
+        last_mouse_activity_ts = now
+        if last_key_press_ts == 0.0 or (now - last_key_press_ts) >= 25.0:
+            casual_scroll_streak += int(kwargs.get("scroll_events", 0)) + (
+                1 if float(kwargs.get("cursor_distance_px", 0.0)) >= 140.0 else 0
+            )
     with LOCK:
         state["event_seq"] += 1
     with pending_lock:
@@ -760,7 +843,27 @@ def foreground_context() -> tuple[str, str]:
     return "", ""
 
 
+SLACKING_KEYWORDS = [
+    "bilibili", "douyin", "tiktok", "iqiyi", "youku", "netflix", "twitch",
+    "steam.exe", "epicgames", "potplayer", "vlc.exe", "cloudmusic", "qqmusic",
+    "spotify", "weibo", "xiaohongshu", "huya", "douyu",
+]
+
+
+def active_mood_override() -> str:
+    if mood_override != "auto" and mood_override_until > time.time():
+        return mood_override
+    return "auto"
+
+
 def classify_activity(name: str, title: str, active: bool) -> str:
+    ovr = active_mood_override()
+    if ovr == "slacking":
+        return "slacking"
+    if ovr == "resting":
+        return "idle"
+    if ovr == "working":
+        return "focus"
     mcp_live = mcp_agent_is_working()
     if not active and not mcp_live:
         return "idle"
@@ -771,6 +874,8 @@ def classify_activity(name: str, title: str, active: bool) -> str:
         return "ai_coding"
     if any(k in text for k in ["cursor.exe", "windsurf.exe", "claude.exe", "aider"]):
         return "ai_coding"
+    if any(k in text for k in SLACKING_KEYWORDS):
+        return "slacking"
     if any(k in text for k in ["excel", "et.exe", "calc.exe", "libreoffice calc"]):
         return "excel"
     if any(k in text for k in ["powerpnt", "powerpoint", "wps演示", "wpp"]):
@@ -778,7 +883,19 @@ def classify_activity(name: str, title: str, active: bool) -> str:
     if any(k in text for k in ["winword", "word", "wps", "writer", "libreoffice writer"]):
         return "document"
     if any(k in text for k in ["wechat", "weixin"]):
+        # Pure scrolling/clicking in chat with zero typing for >30s counts as casual slacking
+        now_t = time.time()
+        if (last_key_press_ts == 0.0 or (now_t - last_key_press_ts) >= 30.0) and casual_scroll_streak >= 3:
+            return "slacking"
         return "wechat"
+    now_t = time.time()
+    if (
+        last_mouse_activity_ts > 0.0
+        and (now_t - last_mouse_activity_ts) <= 18.0
+        and (last_key_press_ts == 0.0 or (now_t - last_key_press_ts) >= 32.0)
+        and casual_scroll_streak >= 4
+    ):
+        return "slacking"
     if any(k in text for k in ["chrome", "msedge", "firefox", "brave", "opera", "arc.exe"]):
         return "web"
     return "focus"
@@ -896,28 +1013,28 @@ def self_test() -> int:
             "/api/settings", "/api/growth", "/api/todos", "/api/forget-today",
             "/api/replay", "/api/export/csv", "/api/export/xlsx", "/api/equipment",
             "/api/events", "/api/pomodoro/status", "/api/pet/status",
+            "/api/tags", "/api/reminders", "/api/pet/mood", "/api/window/on-top",
         }
         missing = required_paths - paths
         if missing:
             raise RuntimeError("required API routes missing: " + ", ".join(sorted(missing)))
         html = (WEB / "index.html").read_text(encoding="utf-8")
         js = (WEB / "assets" / "app.js").read_text(encoding="utf-8")
-        if 'data-view="growth"' not in html or 'id="view-growth"' not in html:
-            raise RuntimeError("Growth UI navigation/view missing")
         import re
         html_ids = set(re.findall(r'id="([^"]+)"', html))
         js_ids = set(re.findall(r"\$\('([^']+)'\)", js))
         missing_dom = sorted(js_ids - html_ids)
         if missing_dom:
             raise RuntimeError("frontend DOM contract missing IDs: " + ", ".join(missing_dom))
-        for view in ("home", "replay", "timeline", "stats", "growth", "settings"):
-            if f'id="view-{view}"' not in html:
-                raise RuntimeError("frontend view missing: " + view)
+        for studio_node in ("scene", "pelican", "deskMonitor", "stickerWall"):
+            if studio_node not in html_ids:
+                raise RuntimeError("studio DOM node missing: " + studio_node)
         seed_progression_catalog()
         conn = db()
         required_tables = {
             "progress_profile", "progress_events", "unlocks", "achievements",
-            "equipment", "scenes", "pelicans", "outfits", "accessories", "decorations", "effects",
+            "equipment", "scenes", "pelicans", "outfits", "accessories",
+            "decorations", "effects", "sticky_tags", "reminders",
         }
         actual_tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         if required_tables - actual_tables:
@@ -1126,6 +1243,91 @@ def self_test() -> int:
         listeners_suspend_for_pet()
 
 
+def _bring_window_to_front() -> None:
+    if webview_window is not None:
+        with suppress(Exception):
+            webview_window.show()
+            webview_window.restore()
+            webview_window.bring_to_front()
+
+
+def _check_due_reminders() -> list[dict]:
+    """Promote any due pending reminders to fired state and broadcast SSE alert."""
+    now_dt = datetime.now()
+    now_iso = now_dt.isoformat(timespec="seconds")
+    due_items: list[dict] = []
+    with LOCK:
+        conn = db()
+        try:
+            rows = conn.execute(
+                "SELECT id, text, remind_at, created_at FROM reminders WHERE status='pending' AND remind_at <= ? ORDER BY remind_at ASC, id ASC",
+                (now_iso,),
+            ).fetchall()
+            if rows:
+                due_ids = [int(r["id"]) for r in rows]
+                placeholders = ",".join("?" for _ in due_ids)
+                conn.execute(
+                    f"UPDATE reminders SET status='fired', fired_at=? WHERE id IN ({placeholders})",
+                    [now_iso, *due_ids],
+                )
+                conn.commit()
+                _bump_mutation_seq()
+                due_items = [
+                    {
+                        "id": int(r["id"]),
+                        "text": r["text"],
+                        "remind_at": r["remind_at"],
+                        "created_at": r["created_at"],
+                        "fired_at": now_iso,
+                        "status": "fired",
+                    }
+                    for r in rows
+                ]
+        finally:
+            conn.close()
+    if due_items:
+        _bring_window_to_front()
+        sse_bus.publish("reminder_due", {"due": due_items})
+    return due_items
+
+
+def _list_tags() -> list[dict]:
+    conn = db()
+    try:
+        rows = conn.execute(
+            "SELECT id, text, color, pos_x, pos_y, tilt, done, created_at FROM sticky_tags ORDER BY done ASC, id ASC"
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def _list_reminders() -> dict:
+    _check_due_reminders()
+    now_dt = datetime.now()
+    conn = db()
+    try:
+        fired_rows = conn.execute(
+            "SELECT id, text, remind_at, status, created_at, fired_at FROM reminders WHERE status='fired' ORDER BY fired_at DESC, id DESC"
+        ).fetchall()
+        pending_rows = conn.execute(
+            "SELECT id, text, remind_at, status, created_at, fired_at FROM reminders WHERE status='pending' ORDER BY remind_at ASC, id ASC"
+        ).fetchall()
+        pending_list = []
+        for r in pending_rows:
+            d = dict(r)
+            with suppress(Exception):
+                rem_sec = max(0, int(round((datetime.fromisoformat(r["remind_at"]) - now_dt).total_seconds())))
+                d["remaining_seconds"] = rem_sec
+            pending_list.append(d)
+        return {
+            "fired": [dict(r) for r in fired_rows],
+            "pending": pending_list,
+        }
+    finally:
+        conn.close()
+
+
 def _handle_pomodoro_tick() -> None:
     event = pomodoro_timer.tick()
     if not event:
@@ -1166,6 +1368,8 @@ def tracker() -> None:
         dt = min(now - prev, 5.0)
         with suppress(Exception):
             _handle_pomodoro_tick()
+        with suppress(Exception):
+            _check_due_reminders()
 
         idle_limit = int(setting_get("idle_seconds", str(IDLE_SECONDS)))
         human_active = last_input_ts > 0 and (now - last_input_ts) <= idle_limit
@@ -1578,10 +1782,24 @@ def world_payload() -> dict:
     idle_seconds = int(setting_get("idle_seconds", str(IDLE_SECONDS)))
     recent_input = (last_input_ts > 0 and (time.time() - last_input_ts) <= idle_seconds) or mcp_agent_is_working()
     pomo = pomodoro_timer.status()
+    rem_data = _list_reminders()
+    fired_reminders = rem_data["fired"]
+    ovr = active_mood_override()
+
+    fg_name, fg_title = foreground_context()
+    live_cat = classify_activity(fg_name, fg_title, recent_input)
+    is_slacking = (ovr == "slacking") or (
+        ovr == "auto" and recent_input and live_cat == "slacking" and not (pomo["active"] and pomo["phase"] == "focus")
+    )
+
     active = bool(active_session()) or (pomo["active"] and pomo["phase"] == "focus")
-    if pomo["active"] and pomo["phase"] == "break":
+    if fired_reminders:
+        work_state = "reminder_alert"
+    elif ovr == "resting" or (pomo["active"] and pomo["phase"] == "break"):
         work_state = "resting"
-    elif active:
+    elif is_slacking:
+        work_state = "slacking"
+    elif ovr == "working" or active:
         work_state = "working"
     elif recent_input:
         work_state = "active"
@@ -1591,6 +1809,7 @@ def world_payload() -> dict:
     weather_enabled = setting_get("weather_enabled", "1") != "0"
     desktop_pet = setting_get("desktop_pet", "1") != "0"
     daily_active = float(fetch_summary(date.today(), date.today())[0].get("active_seconds", 0))
+    slacking_today = 0.0
     recent_todo = False
     with suppress(Exception):
         conn = db()
@@ -1598,11 +1817,23 @@ def world_payload() -> dict:
             "SELECT 1 FROM todos WHERE done=1 AND completed_at>=? LIMIT 1",
             ((datetime.now() - timedelta(seconds=90)).isoformat(),),
         ).fetchone() is not None
+        sl_row = conn.execute(
+            "SELECT COALESCE(seconds, 0) AS s FROM app_usage WHERE day=? AND category='slacking'",
+            (today_key(),),
+        ).fetchone()
+        slacking_today = float(sl_row["s"] or 0.0) if sl_row else 0.0
         conn.close()
-    if recent_todo:
+
+    if fired_reminders:
+        pelican_state = "reminder_alert"
+    elif recent_todo:
         pelican_state = "celebrating"
-    elif pomo["active"] and pomo["phase"] == "break":
+    elif ovr == "resting" or (pomo["active"] and pomo["phase"] == "break"):
         pelican_state = "resting"
+    elif is_slacking:
+        pelican_state = "slacking"
+    elif ovr == "working":
+        pelican_state = "working"
     elif active and daily_active >= 6 * 3600:
         pelican_state = "tired"
     elif active:
@@ -1623,6 +1854,11 @@ def world_payload() -> dict:
         "current_monitor_index": displays.get("current_monitor_index"),
         "work_state": work_state,
         "pelican_state": pelican_state,
+        "live_category": live_cat,
+        "mood_override": ovr,
+        "slacking_seconds_today": round(slacking_today, 1),
+        "fired_reminders": fired_reminders,
+        "window_on_top": setting_get("window_on_top", "0") == "1",
         "time_phase": time_phase,
         "weather_enabled": weather_enabled,
         "weather_source": "local_visual" if weather_enabled else "disabled",
@@ -1666,6 +1902,8 @@ def api_payload(kind: str = "today") -> dict:
         "sessions": [dict(x) for x in sessions],
         "active_session": active_session(),
         "todos": [dict(x) for x in todos],
+        "tags": _list_tags(),
+        "reminders": _list_reminders(),
         "lifetime": lifetime_stats(),
         "streak": streak_days(),
         "world": world,
@@ -1774,7 +2012,16 @@ def open_ui() -> bool:
                 webview_window.bring_to_front()
             return False
         try:
-            webview_window = webview.create_window("鹈鹕工作台", url, width=1520, height=960, min_size=(1120, 720), background_color="#eef4f8")
+            pin_top = setting_get("window_on_top", "0") == "1"
+            webview_window = webview.create_window(
+                "鹈鹕办公桌宠 · Pelican Pet",
+                url,
+                width=980,
+                height=620,
+                min_size=(680, 440),
+                on_top=pin_top,
+                background_color="#17384f",
+            )
 
             def on_closing():
                 if STOP.is_set():
@@ -2729,27 +2976,239 @@ def pet_mcp_sync(item: PetMcpSyncIn):
 
 @api.post("/api/pet/launch")
 def pet_launch():
-    import subprocess
-    candidates = [
-        BASE / "PelicanPet.exe",
-        BASE / "KuroCat.exe",
-        BASE / "desktop-pet" / "src-tauri" / "target" / "release" / "kuro-cat-pet.exe",
-        BASE / "desktop-pet" / "src-tauri" / "target" / "release" / "kuro-cat-pet",
-        BASE.parent / "PelicanPet.exe",
-    ]
-    for exe in candidates:
-        if exe.is_file():
-            try:
-                creationflags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-                subprocess.Popen([str(exe)], cwd=str(exe.parent), creationflags=creationflags)
-                return {"ok": True, "launched": str(exe.name)}
-            except Exception as exc:
-                raise HTTPException(500, f"启动桌宠进程失败: {exc}")
-    return {
-        "ok": False,
-        "built": False,
-        "message": "尚未检测到本地编译的桌宠可执行文件，请在 desktop-pet 目录执行 npm run tauri:dev 或 npm run tauri:build",
-    }
+    _bring_window_to_front()
+    return {"ok": True, "launched": "PelicanStudioPet"}
+
+
+# ---------------------------------------------------------------------------
+# Lite Desktop Pet: Sticky Note Wall Tags, Scheduled Reminders & Studio Controls
+# ---------------------------------------------------------------------------
+STICKER_SLOTS: list[tuple[float, float, float]] = [
+    (73.5, 13.5, -2.6),
+    (83.0, 15.0, 2.8),
+    (74.5, 29.5, 1.8),
+    (84.0, 31.0, -3.1),
+    (63.5, 12.5, -1.9),
+    (88.5, 22.0, 3.4),
+    (65.0, 26.5, 2.2),
+    (78.5, 44.0, -2.4),
+    (12.5, 13.0, 2.5),
+    (22.5, 12.0, -2.8),
+]
+ALLOWED_TAG_COLORS = {"yellow", "pink", "mint", "sky", "lavender"}
+
+
+@api.get("/api/tags")
+def api_get_tags():
+    init_db()
+    return {"ok": True, "items": _list_tags()}
+
+
+@api.post("/api/tags")
+def api_create_tag(item: TagCreateIn):
+    init_db()
+    txt = item.text.strip()
+    if not txt:
+        raise HTTPException(400, "标签内容不能为空")
+    color = item.color.strip().lower()
+    if color not in ALLOWED_TAG_COLORS:
+        color = "yellow"
+    conn = db()
+    try:
+        count = int(conn.execute("SELECT COUNT(*) AS c FROM sticky_tags").fetchone()["c"] or 0)
+        slot_x, slot_y, slot_tilt = STICKER_SLOTS[count % len(STICKER_SLOTS)]
+        jitter = (count // len(STICKER_SLOTS)) * 2.2
+        px = round(item.pos_x if item.pos_x is not None else min(90.0, slot_x + (jitter % 5.0)), 2)
+        py = round(item.pos_y if item.pos_y is not None else min(80.0, slot_y + (jitter % 6.0)), 2)
+        now_ts = datetime.now().isoformat(timespec="seconds")
+        cur = conn.execute(
+            "INSERT INTO sticky_tags(text, color, pos_x, pos_y, tilt, done, created_at) VALUES(?,?,?,?,?,0,?)",
+            (txt, color, px, py, slot_tilt, now_ts),
+        )
+        tid = cur.lastrowid
+        conn.commit()
+        _bump_mutation_seq()
+        created = dict(conn.execute("SELECT * FROM sticky_tags WHERE id=?", (tid,)).fetchone())
+        sse_bus.publish("tags", {"action": "created", "item": created})
+        return {"ok": True, "item": created, "items": _list_tags()}
+    finally:
+        conn.close()
+
+
+@api.patch("/api/tags/{tag_id}")
+def api_patch_tag(tag_id: int, item: TagPatchIn):
+    init_db()
+    conn = db()
+    try:
+        row = conn.execute("SELECT * FROM sticky_tags WHERE id=?", (tag_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "贴纸标签不存在")
+        updates: dict[str, object] = {}
+        if item.text is not None:
+            clean_txt = item.text.strip()
+            if not clean_txt:
+                raise HTTPException(400, "标签内容不能为空")
+            updates["text"] = clean_txt
+        if item.color is not None and item.color.strip().lower() in ALLOWED_TAG_COLORS:
+            updates["color"] = item.color.strip().lower()
+        if item.pos_x is not None:
+            updates["pos_x"] = round(float(item.pos_x), 2)
+        if item.pos_y is not None:
+            updates["pos_y"] = round(float(item.pos_y), 2)
+        if item.done is not None:
+            updates["done"] = 1 if item.done else 0
+            if item.done and not row["done"]:
+                now_ts = datetime.now().isoformat(timespec="seconds")
+                award_progress_event(conn, f"sticky_tag_done:{tag_id}", "sticky_tag", 15, now_ts)
+        if updates:
+            set_sql = ", ".join(f"{k}=?" for k in updates)
+            conn.execute(f"UPDATE sticky_tags SET {set_sql} WHERE id=?", [*updates.values(), tag_id])
+            conn.commit()
+            _bump_mutation_seq()
+        updated = dict(conn.execute("SELECT * FROM sticky_tags WHERE id=?", (tag_id,)).fetchone())
+    finally:
+        conn.close()
+    if item.done:
+        sync_progression()
+    sse_bus.publish("tags", {"action": "updated", "item": updated})
+    return {"ok": True, "item": updated, "items": _list_tags()}
+
+
+@api.delete("/api/tags/{tag_id}")
+def api_delete_tag(tag_id: int):
+    init_db()
+    conn = db()
+    try:
+        cur = conn.execute("DELETE FROM sticky_tags WHERE id=?", (tag_id,))
+        conn.commit()
+        if not cur.rowcount:
+            raise HTTPException(404, "贴纸标签不存在")
+        _bump_mutation_seq()
+    finally:
+        conn.close()
+    sse_bus.publish("tags", {"action": "deleted", "id": tag_id})
+    return {"ok": True, "items": _list_tags()}
+
+
+@api.get("/api/reminders")
+def api_get_reminders():
+    init_db()
+    return {"ok": True, **_list_reminders()}
+
+
+@api.post("/api/reminders")
+def api_create_reminder(item: ReminderCreateIn):
+    init_db()
+    txt = item.text.strip()
+    if not txt:
+        raise HTTPException(400, "提醒内容不能为空")
+    now_dt = datetime.now()
+    if item.seconds_from_now is not None:
+        target_dt = now_dt + timedelta(seconds=int(item.seconds_from_now))
+    elif item.minutes_from_now is not None:
+        target_dt = now_dt + timedelta(minutes=int(item.minutes_from_now))
+    elif item.time_hm:
+        raw_hm = item.time_hm.strip()
+        try:
+            parts = raw_hm.split(":")
+            hh, mm = int(parts[0]), int(parts[1])
+            if not (0 <= hh <= 23 and 0 <= mm <= 59):
+                raise ValueError("out of range")
+        except Exception:
+            raise HTTPException(400, "提醒时间格式无效，请使用 HH:MM")
+        target_dt = now_dt.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if target_dt <= now_dt:
+            target_dt += timedelta(days=1)
+    else:
+        target_dt = now_dt + timedelta(minutes=15)
+
+    now_iso = now_dt.isoformat(timespec="seconds")
+    remind_iso = target_dt.isoformat(timespec="seconds")
+    conn = db()
+    try:
+        cur = conn.execute(
+            "INSERT INTO reminders(text, remind_at, status, created_at) VALUES(?,?,'pending',?)",
+            (txt, remind_iso, now_iso),
+        )
+        rid = cur.lastrowid
+        conn.commit()
+        _bump_mutation_seq()
+        created = dict(conn.execute("SELECT * FROM reminders WHERE id=?", (rid,)).fetchone())
+    finally:
+        conn.close()
+    sse_bus.publish("reminders", {"action": "created", "item": created})
+    return {"ok": True, "item": created, **_list_reminders()}
+
+
+@api.post("/api/reminders/{reminder_id}/ack")
+def api_ack_reminder(reminder_id: int, item: ReminderAckIn):
+    init_db()
+    now_dt = datetime.now()
+    now_iso = now_dt.isoformat(timespec="seconds")
+    act = item.action.strip().lower()
+    conn = db()
+    try:
+        row = conn.execute("SELECT * FROM reminders WHERE id=?", (reminder_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "提醒不存在")
+        if act == "snooze":
+            next_iso = (now_dt + timedelta(minutes=int(item.snooze_minutes))).isoformat(timespec="seconds")
+            conn.execute(
+                "UPDATE reminders SET status='pending', remind_at=?, fired_at=NULL WHERE id=?",
+                (next_iso, reminder_id),
+            )
+        else:
+            conn.execute("UPDATE reminders SET status='dismissed' WHERE id=?", (reminder_id,))
+            award_progress_event(conn, f"reminder_ack:{reminder_id}", "reminder", 10, now_iso)
+        conn.commit()
+        _bump_mutation_seq()
+    finally:
+        conn.close()
+    if act != "snooze":
+        sync_progression()
+    payload = _list_reminders()
+    sse_bus.publish("reminders", {"action": act, "id": reminder_id, **payload})
+    return {"ok": True, **payload}
+
+
+@api.delete("/api/reminders/{reminder_id}")
+def api_delete_reminder(reminder_id: int):
+    init_db()
+    conn = db()
+    try:
+        cur = conn.execute("DELETE FROM reminders WHERE id=?", (reminder_id,))
+        conn.commit()
+        if not cur.rowcount:
+            raise HTTPException(404, "提醒不存在")
+        _bump_mutation_seq()
+    finally:
+        conn.close()
+    payload = _list_reminders()
+    sse_bus.publish("reminders", {"action": "deleted", "id": reminder_id, **payload})
+    return {"ok": True, **payload}
+
+
+@api.post("/api/pet/mood")
+def api_set_pet_mood(item: PetMoodOverrideIn):
+    global mood_override, mood_override_until
+    mode = item.mode.strip().lower()
+    if mode not in {"auto", "working", "slacking", "resting"}:
+        raise HTTPException(400, "不支持的状态模式")
+    mood_override = mode
+    mood_override_until = 0.0 if mode == "auto" else (time.time() + int(item.duration_seconds))
+    w = world_payload()
+    sse_bus.publish("equipment", {"mood_override": mode})
+    return {"ok": True, "mood_override": mode, "world": w}
+
+
+@api.post("/api/window/on-top")
+def api_window_on_top(item: WindowPinIn):
+    setting_set("window_on_top", "1" if item.on_top else "0")
+    if webview_window is not None:
+        with suppress(Exception):
+            webview_window.on_top = bool(item.on_top)
+    sse_bus.publish("settings", {"window_on_top": bool(item.on_top)})
+    return {"ok": True, "window_on_top": bool(item.on_top)}
 
 
 def main() -> None:

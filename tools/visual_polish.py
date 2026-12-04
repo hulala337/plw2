@@ -138,8 +138,8 @@ def main() -> int:
     if not CSS.exists():
         raise SystemExit(f"style.css not found: {CSS}")
     current = CSS.read_text(encoding="utf-8")
-    if MARKER in current:
-        print("[VISUAL] V2 polish already applied.")
+    if ".studio-viewport" in current or MARKER in current:
+        print("[VISUAL] Studio stylesheet verified.")
         return 0
     CSS.write_text(current.rstrip() + "\n\n" + PATCH, encoding="utf-8")
     print("[VISUAL] Applied Pelican Workbench V2 visual polish.")

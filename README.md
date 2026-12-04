@@ -1,100 +1,62 @@
-# Pelican Workbench V3.7.0
+# Pelican Studio Pet · 精简办公桌宠版 (`lite-desktop-pet`)
 
-**鹈鹕工作台 · TF7Z-XY**
+**鹈鹕办公桌宠 · TF7Z-XY**
 
-Pelican Workbench 是 Windows 本地工作伴侣与桌面宠物联动工作台：真实记录工作行为统计，在**不保存任何实际输入内容**的前提下，把工作数据转化为 Timeline、Stats、一天电影级多姿态 Replay、番茄专注钟、出海捕鱼鱼篓、XP、Lv.1–24 成长图鉴与可换装的 B01 原画 Pelican 工作室。
+本分支（`lite-desktop-pet`）是 Pelican Workbench 的**纯净精简桌宠分支**：移除了传统多页主看板，将全部工作状态感知、数据可视化、Lv.1–24 成长图鉴、标签贴纸与定时提醒**完整融入桌宠小鹈鹕的沉浸式办公环境中**。
 
-## 产品闭环
+---
 
-```
-键盘 / 鼠标 / 时间 / 显示器
-        ↓
-      Tracker
-        ↓
-      SQLite
-        ↓
-Today / Timeline / Stats / Replay
-        ↓
-XP / Level / Achievement
-        ↓
-Unlock / Collection / Equipment
-        ↓
-Scene / Pelican / Outfit / Decoration / Effect
-        ↓
-越来越丰富的工作室
-```
+## 四大核心特性
 
-## 当前核心功能
+### 1. 全画幅桌宠办公环境 · 元素升级与实时天气/时间同步
+- **实时光影与本地天气联动**：自动同步本地时间（昼 / 昏 / 夜三段光影）与实时地理位置天气（晴朗、多云、降雨、飞雪、薄雾光影及动态粒子）。
+- **完整保留 Lv.1–24 解锁升级闭环**：包含 **9 套 B01 手绘办公环境**（基础工作室、双屏工作室、听雨咖啡窗台、黄昏工作室、暖木书屋、海景甲板、雪霁暖窗、极光夜航、晨雾海湾）、**8 款鹈鹕主角造型与服装**、**6 款穿搭配饰**、**16 件实体办公桌摆件**、**6 种环境氛围粒子**、**12 枚皇家成就徽章**与**大喉囊捕鱼鱼篓**。
 
-- **工作采集**：单源键鼠脱敏采集（桌面伴侣在线时自动挂起重复钩子）、密码框防偷窥遮眼保护、字符数、活跃/空闲、Focus Session、MCP AI 协同编码识别
-- **多显示器**：数量、布局、负坐标、跨屏移动、拓扑变化及单/双/三联显示器原画桌面自适应
-- **数据分析**：Today、24 小时时间轴、今日/周/月 Stats、9 类工作姿态 + 昼/昏/夜全画幅行为 Replay
-- **Todo & 番茄钟**：待办创建/完成/持久化、内置 25m/45m/5m 专注番茄钟（跨重启进度持久化）
-- **成长与鱼篓**：Lv.1–24 共 50 项解锁、12 枚皇家成就徽章、工作室一键抛竿、大喉囊投喂幸运加成与稀有海产跨级解锁
-- **工作世界**：9 套 B01 原画工作室场景、8 款鹈鹕主角造型与服饰、6 款双向同步配饰、16 件实体桌面摆件、6 种环境粒子特效
-- **设置**：Idle threshold、开机自启动、天气开关、显示器信息、隐私、删除今日数据
-- **Windows**：Tray、本地 WebView、本地 SQLite、安装包
-- **导出**：CSV / XLSX
-- **安全**：资源完整性校验、Ed25519 签名链、可选 Authenticode
+### 2. 键鼠实时感知 · 同步「工作 / 摸鱼 / 休息」动态姿态
+- **专注工作（`working`）**：实时敲击键盘或高频操作时，桌面键盘/鼠标微动反馈，小鹈鹕呈现敲键专注律动（支持 MCP AI 协同编码状态识别）。
+- **快乐摸鱼（`slacking`）**：结合前台休闲娱乐特征词与「长时间无键盘输入 + 连续滚轮浏览」行为启发式检测，自动切换为端咖啡晃脑的摸鱼姿态并统计今日摸鱼时长。
+- **休息充电（`resting`）**：达到空闲阈值后自动切换为安静呼吸小憩姿态，敲击任意键鼠即刻唤醒；点击左上角状态胶囊也可循环预览各状态动画。
 
-## 重要产品边界
+### 3. 桌宠办公桌电脑显示器 · 自动轮播与手动切换数据可视化
+办公桌上的 3D 透视电脑显示器（`PelicanOS`）内置 **5 个数据可视化频道**，支持 **7.5 秒自动轮播**（鼠标移入自动暂停阅读）或通过显示器下边框实体按钮（`◀` / 圆点指示器 / `▶` / `⟳ 自动 · 📌 锁定`）**手动切换**：
+1. **实时脉搏**：今日工作时长、摸鱼休闲时长、键盘敲击次数、鼠标像素轨迹、输入字数与总操作数。
+2. **24H 行为光谱 & 番茄钟**：全天行为色彩时间轴与内置 `25m 专注 / 5m 小憩` 番茄计时器。
+3. **节奏与分布**：工作/摸鱼分类占比条形图与近 7 日活跃趋势柱状图。
+4. **成长与鱼篓**：Lv.1–24 经验进度条、鱼竿/鲜鱼/幸运值面板，支持在显示器内直接「🎣 抛竿捕鱼」与「🐟 喂大喉囊」。
+5. **定时提醒中心**：展示待触发提醒实时倒计时，并在提醒到点时自动接管为高亮提醒大屏。
 
-程序可以保存统计数据，但**不保存**：
+### 4. 墙面悬停放大贴纸 & 到时夸张动作提醒
+- **办公墙面标签贴纸（`🏷️ 贴标签`）**：录入标签后立即以拍贴动画新增一张彩色便签贴纸在桌宠办公环境中（支持暖阳黄、樱花粉、薄荷绿、晴空蓝、薰衣草 5 色）；**鼠标移动到贴纸上自动平滑放大展示完整内容与操作栏**，并支持按住自由拖拽调整墙面位置、勾选完成（奖励 XP）或撕下删除。
+- **可爱夸张动作提醒（`⏰ 提醒`）**：支持快捷倒计时（含 `⚡ 8秒演示`、`+15m`、`+30m`、`+1h`）或指定时刻（`HH:MM`）。提醒时间到达后：
+  1. 窗口自动唤起至前台并播放清脆和弦提示音；
+  2. 小鹈鹕切换为**张开双翼连续欢跃挥翅的夸张可爱动作**，头顶弹出动态惊叹铃铛气泡并发出指向电脑屏幕的聚光引导光束；
+  3. **办公桌电脑显示器自动放大高亮并锁定展示提醒正文**，提供 `✓ 收到啦`（确认并获赠 XP）与 `💤 5m后再叫我`（贪睡延后）一键交互。
+
+---
+
+## 严格隐私边界
+
+所有统计与状态分类均在本地完成，SQLite 数据库**绝不保存**：
 - 实际键盘输入文本
 - 窗口标题 / 文件名
-- URL
-- 网页正文
-- 聊天正文
-- 文档正文
-- 屏幕录像
+- 网址 URL / 网页正文 / 聊天正文 / 屏幕录像
 
-Replay 也是行为分类回放，不是屏幕录像。
+---
 
-## 文档入口
+## 快速运行与打包
 
-### 产品与开发
-- [完整产品需求基线](docs/PRODUCT_REQUIREMENTS.md)
-- [产品架构](docs/WORKBENCH_PRODUCT_ARCHITECTURE.md)
-- [P0 功能验收矩阵](docs/P0_ACCEPTANCE_MATRIX.md)
-- [P1 成长系统验收矩阵](docs/P1_ACCEPTANCE_MATRIX.md)
-- [P2 世界/美术/发布验收矩阵](docs/P2_ACCEPTANCE_MATRIX.md)
+### 源码直接启动
+```powershell
+pip install -r requirements.txt
+python app.py
+```
 
-### 美术生产
-- [ART_HANDOFF.md](ART_HANDOFF.md)
-- [ART_SYNC_GUIDE.md](ART_SYNC_GUIDE.md)
-- [ART_OFFLINE_HANDOFF_GUIDE.md](ART_OFFLINE_HANDOFF_GUIDE.md)
-- [美术资产目录](art-production-spec/ART_ASSET_CATALOG.md)
-- [美术 Manifest](art-production-spec/ART_ASSET_MANIFEST.json)
-- [角色规范](art-production-spec/CHARACTER_BIBLE.md)
-- [美术方向](art-production-spec/ART_DIRECTION.md)
-- [生产规则](art-production-spec/PRODUCTION_RULES.md)
-- [人工审核](art-production-spec/HUMAN_REVIEW_GUIDE.md)
+### 自动化验证与无头自检
+```powershell
+python tools/preflight.py
+python -m unittest discover -s tests -t . -p "test_*.py" -v
+python app.py --self-test --headless
+```
 
-## 开发原则
-
-1. GitHub `main` 是当前项目事实来源。
-2. P0 功能可靠性优先于视觉装饰。
-3. 产品需求、代码、API、UI、数据库和美术资产必须保持同一功能定义。
-4. 新功能必须进入产品需求和对应 Acceptance Matrix。
-5. 美术资产必须由 Manifest 管理，并经过技术 QA 与人工审核。
-6. “代码存在”不等于“功能验收完成”；必须有运行时证据。
-
-## 一键发布
-
-1. Windows 安装 Python 3.11/3.12 x64。
-2. 安装 Inno Setup 6。
-3. 双击 `build_release.bat`。
-4. 安装包输出到 `release\\PelicanWorkbench_Setup_3.7.0.exe`。
-
-构建脚本会创建项目自己的 `.venv`，安装固定版本的 pywebview 与 PyInstaller，执行源码自检与资源完整性检查，然后生成 one-file EXE 并调用 Inno Setup。
-
-## 隐私与安全
-
-工作数据库位于 `%LOCALAPPDATA%\\PelicanWorkbench`。
-
-正式构建时，Ed25519 私钥位于：
-`%USERPROFILE%\\.pelican_workbench\\signing\\private.key`
-
-私钥不会进入源码包或安装包。正式公开发布建议使用 Authenticode 代码签名。
-
-> 完整产品行为、数据链路、功能边界与完成定义，以 `docs/PRODUCT_REQUIREMENTS.md` 为准。
+### Windows 一键安装包构建
+双击运行 `build_release.bat`，自动完成资源签名校验、PyInstaller 单文件封装、打包后自检与 Inno Setup 安装包输出。
