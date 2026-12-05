@@ -632,46 +632,58 @@ button { cursor: pointer; border: 0; }
 }
 .pelican-working { opacity: 1; }
 
-/* State pose switching */
+/* State pose switching (all 10 Pelican behavioral states) */
 #scene.slacking .pelican-working,
 #scene.resting .pelican-working,
+#scene.sleepy .pelican-working,
 #scene.tired .pelican-working,
 #scene.thinking .pelican-working,
+#scene.coffee .pelican-working,
+#scene.happy .pelican-working,
+#scene.greeting .pelican-working,
 #scene.celebrating .pelican-working,
 #scene.reminder-alert .pelican-working { opacity: 0; }
 
 #scene.slacking .pelican-slacking { opacity: 1; }
-#scene.resting .pelican-resting { opacity: 1; }
+#scene.resting .pelican-resting,
+#scene.sleepy .pelican-resting { opacity: 1; }
 #scene.tired .pelican-tired { opacity: 1; }
 #scene.thinking .pelican-thinking { opacity: 1; }
+#scene.coffee .pelican-coffee { opacity: 1; }
 #scene.celebrating .pelican-celebrating,
+#scene.happy .pelican-celebrating,
+#scene.greeting .pelican-celebrating,
 #scene.reminder-alert .pelican-celebrating { opacity: 1; }
 
-/* Equipped custom Pelican skins (yield cleanly to sleeping pose & exaggerated reminder jump!) */
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="coffee_pelican"] .pelican-skin-coffee,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="raincoat_pelican"] .pelican-skin-raincoat,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="explorer_pelican"] .pelican-skin-explorer,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="scholar_pelican"] .pelican-skin-scholar,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="captain_pelican"] .pelican-skin-captain,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="starlight_pelican"] .pelican-skin-starlight,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="champion_pelican"] .pelican-skin-champion {
+/* Equipped custom Pelican skins / universal outfits */
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="coffee_pelican"] .pelican-skin-coffee,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="raincoat_pelican"] .pelican-skin-raincoat,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="explorer_pelican"] .pelican-skin-explorer,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="scholar_pelican"] .pelican-skin-scholar,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="captain_pelican"] .pelican-skin-captain,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="starlight_pelican"] .pelican-skin-starlight,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="champion_pelican"] .pelican-skin-champion {
   opacity: 1;
 }
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="coffee_pelican"] .pelican-state,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="raincoat_pelican"] .pelican-state,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="explorer_pelican"] .pelican-state,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="scholar_pelican"] .pelican-state,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="captain_pelican"] .pelican-state,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="starlight_pelican"] .pelican-state,
-#scene:not(.reminder-alert):not(.resting)[data-pelican-skin="champion_pelican"] .pelican-state {
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="coffee_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="raincoat_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="explorer_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="scholar_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="captain_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="starlight_pelican"] .pelican-state,
+#scene:not(.reminder-alert):not(.resting):not(.sleepy)[data-pelican-skin="champion_pelican"] .pelican-state {
   opacity: 0 !important;
 }
 
 /* State-matched animations */
-#scene.working .pelican { animation: pet-work-bob 2.6s ease-in-out infinite; }
-#scene.working .pelican-typing-marks { opacity: 0.88; animation: typing-arcs 1.3s ease-in-out infinite; }
-#scene.slacking .pelican { animation: pet-slacking-sway 3.6s ease-in-out infinite; }
-#scene.resting .pelican { animation: pet-rest-breathe 5.2s ease-in-out infinite; }
+#scene.working .pelican,
+#scene.focused .pelican { animation: pet-work-bob 2.6s ease-in-out infinite; }
+#scene.working .pelican-typing-marks,
+#scene.focused .pelican-typing-marks { opacity: 0.88; animation: typing-arcs 1.3s ease-in-out infinite; }
+#scene.slacking .pelican,
+#scene.coffee .pelican { animation: pet-slacking-sway 3.6s ease-in-out infinite; }
+#scene.resting .pelican,
+#scene.sleepy .pelican { animation: pet-rest-breathe 5.2s ease-in-out infinite; }
 #scene.tired .pelican { transform: translateY(10px) rotate(2deg) scale(0.98); }
 #scene.celebrating .pelican { animation: pet-celebrate 0.75s ease-in-out 3; }
 

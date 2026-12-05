@@ -258,7 +258,7 @@ function renderStudioWorld() {
   const pState = hasAlert ? 'reminder_alert' : (w.pelican_state || 'working');
   const timePhase = w.time_phase || 'day';
 
-  ['working', 'slacking', 'resting', 'tired', 'thinking', 'celebrating', 'reminder-alert', 'scene-dual', 'scene-sunset'].forEach((c) =>
+  ['working', 'focused', 'thinking', 'coffee', 'happy', 'greeting', 'slacking', 'resting', 'sleepy', 'tired', 'celebrating', 'reminder-alert', 'scene-dual', 'scene-sunset'].forEach((c) =>
     scene.classList.remove(c)
   );
 
@@ -283,8 +283,8 @@ function renderStudioWorld() {
   } else if (pState === 'slacking' || w.work_state === 'slacking') {
     scene.classList.add('slacking');
     stateText = '🐟 快乐摸鱼中';
-    bubbleText = '🐦 嘘…喝口热咖啡喘口气，劳逸结合才持久～';
-    emoteHtml = '🐟 ☕';
+    bubbleText = '🐦 嘘…喝口珍珠奶茶喘口气，劳逸结合才持久～';
+    emoteHtml = '🐟 🧋';
     dotCls = 'state-dot slacking';
     bannerCls = 'mon-status-banner slacking';
   } else if (pState === 'celebrating') {
@@ -292,12 +292,40 @@ function renderStudioWorld() {
     stateText = '🎉 打卡欢呼中';
     bubbleText = '🐦 干得漂亮！又完成了一件事！';
     emoteHtml = '✨ 🎉';
+  } else if (pState === 'happy') {
+    scene.classList.add('happy');
+    stateText = '🌟 心情雀跃';
+    bubbleText = '🐦 收获满满！大喉囊鼓鼓的感觉超棒～';
+    emoteHtml = '💛 ✨';
+  } else if (pState === 'greeting') {
+    scene.classList.add('greeting');
+    stateText = '👋 开工问好';
+    bubbleText = '🐦 早安开工！今天我也在工位陪你一起冲！';
+    emoteHtml = '👋 ☀️';
+  } else if (pState === 'coffee') {
+    scene.classList.add('coffee');
+    stateText = '☕ 咖啡慢享';
+    bubbleText = '🐦 刚忙完一阵，抿口热手冲咖啡暖暖神吧～';
+    emoteHtml = '☕ ✨';
+    dotCls = 'state-dot resting';
+  } else if (pState === 'thinking') {
+    scene.classList.add('thinking');
+    stateText = '💭 深度思考中';
+    bubbleText = '🐦 嗯…正在推敲思路，好点子马上浮现！';
+    emoteHtml = '💭 💡';
   } else if (pState === 'tired') {
     scene.classList.add('tired');
     stateText = '☕ 略显疲惫';
     bubbleText = '🐦 今天已经连续奋战很久啦，起身望望窗外吧？';
     emoteHtml = '💦 ☕';
     dotCls = 'state-dot slacking';
+  } else if (pState === 'sleepy') {
+    scene.classList.add('sleepy');
+    stateText = '🌙 夜深困倦';
+    bubbleText = '🐦 夜深啦…小鹈鹕眼皮打架中，早点休息哦～';
+    emoteHtml = '💤 🌙';
+    dotCls = 'state-dot resting';
+    bannerCls = 'mon-status-banner resting';
   } else if (pState === 'resting' || w.work_state === 'resting') {
     scene.classList.add('resting');
     stateText = '☾ 休息充电中';
@@ -305,6 +333,13 @@ function renderStudioWorld() {
     emoteHtml = '💤 ☾';
     dotCls = 'state-dot resting';
     bannerCls = 'mon-status-banner resting';
+  } else if (pState === 'focused') {
+    scene.classList.add('focused');
+    scene.classList.add('working');
+    const focusSec = d.active_session?.live_seconds || 0;
+    stateText = w.ai_coding_active ? '🤖 AI 深度心流' : '🔥 深度心流中';
+    bubbleText = focusSec > 60 ? `🐦 已沉浸心流 ${fmtSec(focusSec)}，效率拉满！` : '🐦 思绪高度集中，进入心流节奏！';
+    emoteHtml = '🔥 ✨';
   } else {
     scene.classList.add('working');
     const focusSec = d.active_session?.live_seconds || 0;
@@ -320,7 +355,8 @@ function renderStudioWorld() {
   if (w.scene === 'dual_monitor_office') scene.classList.add('scene-dual');
   if (w.scene === 'sunset_office') scene.classList.add('scene-sunset');
   scene.dataset.worldScene = w.scene || 'office';
-  scene.dataset.pelicanSkin = w.pelican || 'classic';
+  scene.dataset.pelicanSkin = w.visual_pelican_skin || w.pelican || 'classic';
+  scene.dataset.outfit = w.outfit || 'default';
   scene.dataset.time = timePhase;
   scene.dataset.monitors = String(Math.min(3, Math.max(1, Number(w.display_count || d.display?.count || 1))));
   if (w.effect) scene.dataset.effect = w.effect;
@@ -362,14 +398,17 @@ function renderDeskMonitorData() {
   const s = d.summary || {};
   const w = d.world || {};
 
-  // Slide 0: Live KPIs
+  // Slide 0: Live KPIs (calibrated 96-DPI px + physical meters + cross-screen switches)
   $('monActiveTime').textContent = fmtSec(s.active_seconds);
   $('monSlackingTime').textContent = fmtSec(w.slacking_seconds_today || 0);
   $('monKeys').textContent = fmtNum(s.keys);
-  $('monMousePx').textContent = fmtNum(Math.round(s.cursor_distance_px || 0)) + ' px';
+  const physM = Number(s.cursor_distance_m || 0);
+  const physTag = physM >= 0.05 ? ` (${physM.toFixed(1)}m)` : '';
+  $('monMousePx').textContent = fmtNum(Math.round(s.cursor_distance_px || 0)) + ' px' + physTag;
   $('monCharsInfo').textContent = `输入 ${fmtNum(s.text_chars)} 字`;
   const ops = (s.keys || 0) + (s.left_click || 0) + (s.right_click || 0) + (s.middle_click || 0) + (s.scroll_events || 0);
-  $('monOpsInfo').textContent = `总操作 ${fmtNum(ops)} 次`;
+  const sw = Number(s.monitor_switches || 0);
+  $('monOpsInfo').textContent = sw > 0 ? `操作 ${fmtNum(ops)} 次 · 跨屏 ${fmtNum(sw)} 次` : `总操作 ${fmtNum(ops)} 次`;
 
   // Slide 1: 24h Spectrum & Pomodoro
   $('monFocusLive').textContent = d.active_session ? `专注 ${fmtSec(d.active_session.live_seconds)}` : `最长 ${fmtSec(d.longest_focus_seconds)}`;
@@ -751,11 +790,12 @@ async function renderWeather() {
     try { state.weatherController.abort(); } catch (_) {}
   }
   const applyWeather = (w) => {
-    if (!w) return;
-    $('weather').textContent = `${w.temperature}°C · ${w.label}`;
+    if (!w || w.enabled === false) return;
+    const cityPrefix = w.city ? `${w.city} ` : '';
+    $('weather').textContent = `${cityPrefix}${w.temperature}°C · ${w.label}`;
     $('weatherArtIcon').src = WEATHER_ART[w.artKind || w.kind] || WEATHER_ART.clear;
     $('weatherArtIcon').style.display = '';
-    scene.dataset.weather = w.kind;
+    scene.dataset.weather = w.kind || 'clear';
   };
   if (!state.weatherEnabled) {
     $('weather').textContent = '本地光影';
@@ -763,42 +803,45 @@ async function renderWeather() {
     delete scene.dataset.weather;
     return;
   }
+  const customCity = ($('weatherCity')?.value || state.weatherCity || '').trim();
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (_) {}
-  if (cached?.data && Date.now() - cached.savedAt < cacheMaxAge) {
+  if (cached?.data && cached.city === customCity && Date.now() - cached.savedAt < cacheMaxAge) {
     applyWeather(cached.data);
     return;
   }
-  const codeMap = {
-    0: ['晴朗', 'clear', 'clear'], 1: ['晴间多云', 'cloud', 'clear'], 2: ['多云', 'cloud', 'cloud'], 3: ['阴天', 'cloud', 'cloud'],
-    45: ['薄雾', 'mist', 'mist'], 48: ['浓雾', 'mist', 'mist'],
-    51: ['细雨', 'rain', 'rain'], 53: ['小雨', 'rain', 'rain'], 61: ['降雨', 'rain', 'rain'], 63: ['中雨', 'rain', 'rain'], 65: ['大雨', 'rain', 'rain'],
-    71: ['小雪', 'snow', 'snow'], 73: ['瑞雪', 'snow', 'snow'], 75: ['大雪', 'snow', 'snow'],
-    80: ['阵雨', 'rain', 'rain'], 95: ['雷阵雨', 'rain', 'storm'],
-  };
-  if (!('geolocation' in navigator)) return;
-  navigator.geolocation.getCurrentPosition(
-    async (pos) => {
-      const ctrl = new AbortController();
-      state.weatherController = ctrl;
-      const timer = setTimeout(() => ctrl.abort(), 5000);
-      try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&current=temperature_2m,weather_code&timezone=auto`;
-        const r = await fetch(url, { signal: ctrl.signal });
-        if (!r.ok) return;
-        const j = await r.json();
-        const m = codeMap[j.current?.weather_code] || ['晴好', 'clear', 'clear'];
-        const wData = { temperature: Math.round(j.current.temperature_2m), label: m[0], kind: m[1], artKind: m[2] };
-        applyWeather(wData);
-        try { localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), data: wData })); } catch (_) {}
-      } catch (_) {
-        if (cached?.data) applyWeather(cached.data);
-      } finally {
-        clearTimeout(timer);
+  const fetchBackendWeather = async (lat = null, lon = null) => {
+    const ctrl = new AbortController();
+    state.weatherController = ctrl;
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const qs = new URLSearchParams();
+      if (customCity) qs.set('city', customCity);
+      else if (lat !== null && lon !== null) {
+        qs.set('lat', String(lat));
+        qs.set('lon', String(lon));
       }
-    },
-    () => { if (cached?.data) applyWeather(cached.data); },
-    { enableHighAccuracy: false, timeout: 5000, maximumAge: cacheMaxAge }
+      const r = await fetch(`/api/weather?${qs.toString()}`, { signal: ctrl.signal });
+      if (!r.ok) return;
+      const wData = await r.json();
+      if (wData?.ok && wData.enabled !== false) {
+        applyWeather(wData);
+        try { localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), city: customCity, data: wData })); } catch (_) {}
+      }
+    } catch (_) {
+      if (cached?.data) applyWeather(cached.data);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  if (customCity || !('geolocation' in navigator)) {
+    await fetchBackendWeather();
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { void fetchBackendWeather(pos.coords.latitude, pos.coords.longitude); },
+    () => { void fetchBackendWeather(); },
+    { enableHighAccuracy: false, timeout: 2600, maximumAge: cacheMaxAge }
   );
 }
 
@@ -815,6 +858,18 @@ async function refreshAll() {
     renderReminders(data.reminders || { fired: [], pending: [] });
     renderStudioWorld();
     renderDeskMonitorData();
+    const ktEl = $('monTopKeysLine');
+    if (ktEl) {
+      const kr = await fetch('/api/keys/top?range=today');
+      if (kr.ok) {
+        const kd = await kr.json();
+        const keyNames = { char: '字符键', space: '空格', enter: '回车', backspace: '退格', delete: '删除' };
+        const items = (kd.items || []).slice(0, 4);
+        ktEl.textContent = items.length
+          ? '高频键类: ' + items.map((x) => `${keyNames[x.key_name] || x.key_name}×${x.count}`).join(' · ')
+          : '敲击键盘后自动汇总高频键位分类（不记录文字）';
+      }
+    }
   } catch (_) {}
 }
 window.playStudioChirp = () => playTone('chirp');
@@ -844,11 +899,14 @@ async function loadSettings() {
     if (!r.ok) return;
     const s = await r.json();
     state.weatherEnabled = Boolean(s.weather_enabled);
+    state.weatherCity = s.weather_city || '';
     state.soundsEnabled = s.sounds_enabled !== false;
     $('autostartSettings').checked = Boolean(s.autostart);
     $('weatherEnabled').checked = state.weatherEnabled;
     $('soundsEnabled').checked = state.soundsEnabled;
     $('idleSeconds').value = String(s.idle_seconds || 120);
+    if ($('weatherCity')) $('weatherCity').value = s.weather_city || '';
+    if ($('workKeywords')) $('workKeywords').value = s.work_keywords || '';
     if ($('slackingKeywords')) $('slackingKeywords').value = s.slacking_keywords || '';
   } catch (_) {}
 }
@@ -1093,6 +1151,16 @@ function bindEvents() {
     saveSetting({ sounds_enabled: state.soundsEnabled });
   };
   $('idleSeconds').onchange = (e) => saveSetting({ idle_seconds: Number(e.target.value) });
+  if ($('weatherCity')) {
+    $('weatherCity').onchange = (e) => {
+      state.weatherCity = e.target.value.trim();
+      try { localStorage.removeItem('pelican.weather.v1'); } catch (_) {}
+      saveSetting({ weather_city: state.weatherCity }).then(renderWeather);
+    };
+  }
+  if ($('workKeywords')) {
+    $('workKeywords').onchange = (e) => saveSetting({ work_keywords: e.target.value });
+  }
   if ($('slackingKeywords')) {
     $('slackingKeywords').onchange = (e) => saveSetting({ slacking_keywords: e.target.value });
   }

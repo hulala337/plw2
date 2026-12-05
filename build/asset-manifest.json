@@ -1,5 +1,5 @@
 {
-  "web/assets/app.js": "dddf96e949c6f32ef36cdbbf44c9e0829aa690d222001865cd2c9c3f72fa8110",
+  "web/assets/app.js": "d521f83d15f2b97348f933395125185ac13b69c3fc16ffd3143f3a06149964a1",
   "web/assets/app_icon.ico": "3cf9cb61ef1b2d845b02112b6bc1bdaaf1b74b94a8b73b63ca891106af829e24",
   "web/assets/app_icon.png": "82312c3bdfd556f321ab5918571031811fcf4e504a8e5781188000fe3182e3a0",
   "web/assets/illustrations/board-wood.webp": "fb1f88c32148f1de0295e9192b08c006475b4c998388bdd8b50639c8ccbe3748",
@@ -76,10 +76,10 @@
   "web/assets/illustrations/state-stretch.webp": "16294eac98316688b643fc30b1e0a488f6bb79f68326480d38e4961e1e775931",
   "web/assets/illustrations/state-web.webp": "820c77a64fdb93067f8b3e6edf4e8b1c78748ef72666493711bc8507da73e47f",
   "web/assets/mini-pet.css": "0386d7c24797456c37f0934a9a97e238d496059af93a28f0f62fba3cf1b75f25",
-  "web/assets/mini-pet.js": "70df1188a8e90d275e76eaa3315cd20263541dfd4a69d56424ad1aa43567cd24",
-  "web/assets/studio-atmosphere.css": "b964fbac8dbc44799033041c94e08c76ca5a8e2e08e1c6142792ae94179d9cf8",
-  "web/assets/studio-atmosphere.js": "98df6bb1c7217ef28e599f8ae2b07c2f74234ae6d8f5a5a3f03d50da41d5b466",
-  "web/assets/style.css": "448cc8129815000dfc30e412911f271a630bf6acfe00ac77e099801076778640",
+  "web/assets/mini-pet.js": "b30f0065fe2ed62f12cc1e9f455c765d427cc4fc5694dd4ed5bda2925da9d4cb",
+  "web/assets/studio-atmosphere.css": "1b188c668745c78fceeb85b84eb1920d986970510bbed5136a5138667b57b40e",
+  "web/assets/studio-atmosphere.js": "3906d42f0da52e47f42a622e516f927bdbe7e65287d70983cf778fb942d193bf",
+  "web/assets/style.css": "05ead08af958fd2d9c15fe6c4b3678d0f6202e69acd6ec184eeaa3e7cef2777d",
   "web/assets/tray_icon.png": "ac352e44b6c8d60969828f506fab7e6d742949f7b34977013d12673c2cf0bf55",
   "web/assets/ui-art/acc-aviator_glasses.webp": "b0b984cf9f72ab2b829ece0bb16ae75ed4b16bc41dcf7a88555fe9ec3da9fa13",
   "web/assets/ui-art/acc-feather_brooch.webp": "161dec22ee7af7609716e840a24285cb59c9d3a9557d4d76bfa1c4e9c93aef46",
@@ -130,6 +130,6 @@
   "web/assets/wechat_qr.png": "129c1552b926f027913b89fbda23ee2ada676761492985be4eca887a1043a215",
   "web/assets/wechat_qr_placeholder.svg": "d9cb4f77b26045942a0851888c616f5148874680259868170f41f83ccc9fd5ea",
   "web/assets/WECHAT_QR_README.txt": "1d2b32fb89d1579393a619308f578344270601ba425b08d2563205ec7119b69a",
-  "web/index.html": "80ffb714113bfcfebd9cbc8fc0ac14966747d7020e6ca32497320c8e97c4a179",
+  "web/index.html": "7d0c63751913b89181d12e095421af7a9228cd8f0dddc41792ac523d6b0628e5",
   "web/mini.html": "275fbf84f45c362bb30ea82ed785fd1a8a0fab2cbf72eda4a70e875cbadec8f3"
 }
