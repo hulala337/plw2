@@ -23,6 +23,8 @@ jobs:
         run: |
           node --check web/assets/studio-atmosphere.js
           node --check web/assets/app.js
+          node --check web/assets/lite-app.js
+          node --check web/assets/mini-pet.js
           node --check web/assets/scene-director.js
           node --check web/assets/pet-fusion.js
       - name: Run P0 / P1 / P2 / Integration contracts & headless self-test

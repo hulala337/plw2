@@ -1,8 +1,8 @@
-# Pelican Workbench V3.7.0
+# Pelican Workbench V3.8.0
 
 **鹈鹕工作台 · TF7Z-XY**
 
-Pelican Workbench 是 Windows 本地工作伴侣与桌面宠物联动工作台：真实记录工作行为统计，在**不保存任何实际输入内容**的前提下，把工作数据转化为 Timeline、Stats、一天电影级多姿态 Replay、番茄专注钟、出海捕鱼鱼篓、XP、Lv.1–24 成长图鉴与可换装的 B01 原画 Pelican 工作室。
+Pelican Workbench 是 Windows 本地工作伴侣与桌面宠物联动工作台（支持 **完整工作台 `/` · 精简办公桌宠 `/lite` · 角落迷你桌宠 `/mini`** 一键三模切换）：真实记录工作行为统计，在**不保存任何实际输入内容**的前提下，把工作数据转化为 Timeline、Stats、一天多姿态 Replay、桌面显示器多屏轮播、和纸胶带标签贴纸、自然语言/周期定时提醒、番茄专注钟、出海捕鱼鱼篓与 Lv.1–24 成长图鉴。
 
 ## 产品闭环
 
@@ -84,7 +84,7 @@ Replay 也是行为分类回放，不是屏幕录像。
 1. Windows 安装 Python 3.11/3.12 x64。
 2. 安装 Inno Setup 6。
 3. 双击 `build_release.bat`。
-4. 安装包输出到 `release\\PelicanWorkbench_Setup_3.7.0.exe`。
+4. 安装包输出到 `release\\PelicanWorkbench_Setup_3.8.0.exe`。
 
 构建脚本会创建项目自己的 `.venv`，安装固定版本的 pywebview 与 PyInstaller，执行源码自检与资源完整性检查，然后生成 one-file EXE 并调用 Inno Setup。
 

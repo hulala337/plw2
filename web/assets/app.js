@@ -6,6 +6,7 @@ const CAT={
   ai_coding:['AI 协同编码','#6366f1'],
   wechat:['微信','#8a73d7'],
   meeting:['会议','#dd6e77'],
+  slacking:['摸鱼休闲','#f59e0b'],
   focus:['其他工作','#6ca6bf'],
   idle:['发呆 / 离开','#b7c2ca']
 };
@@ -172,6 +173,14 @@ function setView(view){
 const on=(id,event,fn)=>{const el=$(id);if(el)el.addEventListener(event,fn);return el;};
 document.querySelectorAll('.nav[data-view]').forEach(n=>n.addEventListener('click',e=>{e.preventDefault();setView(n.dataset.view);}));
 document.querySelectorAll('[data-view-jump]').forEach(n=>n.addEventListener('click',e=>{e.preventDefault();setView(n.dataset.viewJump);}));
+document.querySelectorAll('[data-switch-mode]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const m=btn.dataset.switchMode;
+  try{
+    const r=await fetch('/api/window/mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m})});
+    if(r.ok){const d=await r.json();location.href=d.url||('/'+m);return;}
+  }catch(_e){}
+  location.href=m==='mini'?'/mini':'/lite';
+}));
 
 function renderMetrics(){
   const d=state.data||{},s=d.summary||{};
@@ -200,6 +209,8 @@ function sceneState(){
     cls+='resting';title='番茄小憩中';hint='小鹈鹕提醒你起身活动一下肩膀。';speech='“喝口水、看看远处吧！”';
   }else if(w.ai_coding_active){
     cls+='working';title='AI 协同编码中';hint='小鹈鹕正与你的 AI 编程伙伴并肩推进。';speech='“人机默契配合中！”';
+  }else if(w.work_state==='slacking'||worldState==='slacking'){
+    cls+='slacking';title='快乐摸鱼中';hint='小鹈鹕正吸着珍珠奶茶偷偷放松。';speech='“劳逸结合，喝口奶茶再冲！”';
   }else if(w.work_state==='working'||sess){
     cls+='working';title='专注中';hint='已经连续工作 '+fmtSec(sess?.live_seconds||0);speech='“看起来状态不错。”';
   }else if(active>6*3600){
@@ -211,7 +222,7 @@ function sceneState(){
   }
   const el=$('scene');
   if(el){
-    ['night','working','tired','steady','resting','thinking','focused','celebrating','coffee','scene-dual','scene-sunset','scene-coffee'].forEach(k=>el.classList.remove(k));
+    ['night','working','slacking','tired','steady','resting','thinking','focused','celebrating','coffee','scene-dual','scene-sunset','scene-coffee'].forEach(k=>el.classList.remove(k));
     if(worldState){el.dataset.pelicanState=worldState;if(['thinking','focused','celebrating','coffee'].includes(worldState))cls+=' '+worldState;}else delete el.dataset.pelicanState;
     cls.trim().split(/\s+/).filter(Boolean).forEach(k=>el.classList.add(k));
     if(w.scene==='dual_monitor_office')el.classList.add('scene-dual');
@@ -666,7 +677,7 @@ async function refreshHealth(){
 }
 
 function connectEventStream(){
-  if(typeof EventSource==='undefined')return;
+  if(typeof EventSource==='undefined'||location.search.includes('nosse=1'))return;
   try{
     const es=new EventSource('/api/events');
     es.addEventListener('connected',()=>{state.sseConnected=true;});

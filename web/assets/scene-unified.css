@@ -1,6 +1,11 @@
 /* Unified Scene, Unlockable Worlds, 16 Studio Props, Skins, Medals & Fish Pouch Styles */
-.office-scene {
-  --v36-depth: 1;
+.mode-switch-pill {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 #scene .scene-art-layer,
@@ -32,19 +37,19 @@
 }
 
 #scene .scene-art-day { z-index: 1; opacity: 1; }
-#scene .scene-art-dusk { z-index: 1.5; opacity: 0; transition: opacity 1.1s ease; }
-#scene .scene-art-night { z-index: 2; opacity: 0; transition: opacity 1.1s ease; }
+#scene .scene-art-dusk { z-index: 2; opacity: 0; transition: opacity 1.1s ease; }
+#scene .scene-art-night { z-index: 3; opacity: 0; transition: opacity 1.1s ease; }
 #scene .scene-window-cloud-v36,
 #scene .scene-window-rain-v36,
 #scene .scene-window-snow-v36,
 #scene .scene-window-fog-v36 {
-  z-index: 2.5;
+  z-index: 4;
   opacity: 0;
   transition: opacity 1.0s ease;
 }
 
 #scene .scene-custom-world-layer {
-  z-index: 3.5;
+  z-index: 5;
   opacity: 0;
   transition: opacity 0.65s ease;
 }
@@ -63,7 +68,7 @@
   100% { transform: translate(-18px, -8px) scale(1.04); }
 }
 
-#scene .scene-monitors-v36 { z-index: 4.5; }
+#scene .scene-monitors-v36 { z-index: 6; }
 #scene .scene-weather-overlay,
 #scene .scene-snow-overlay {
   z-index: 11;
@@ -176,7 +181,7 @@
 .equipped-decor-layer {
   position: absolute;
   inset: 0;
-  z-index: 8.5;
+  z-index: 9;
   pointer-events: none;
   overflow: hidden;
 }
@@ -210,6 +215,8 @@
 /* Pelican Protagonist States & All 7 Unlockable Skins */
 .office-scene.celebrating .pelican-working { opacity: 0; }
 .office-scene.celebrating .pelican-celebrating-v36 { opacity: 1; }
+.office-scene.slacking .pelican-working { opacity: 0; }
+.office-scene.slacking .pelican-slacking { opacity: 1; }
 .office-scene.scene-coffee .pelican-working { opacity: 0; }
 .office-scene.scene-coffee .pelican-coffee-v36 { opacity: 1; }
 

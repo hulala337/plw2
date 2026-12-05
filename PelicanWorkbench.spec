@@ -22,6 +22,8 @@ hiddenimports = [
     'win32timezone',
     'security.runtime_verify',
     'security.public_key',
+    'workbench.notifications',
+    'workbench.tags_reminders',
 ]
 hiddenimports += collect_submodules('webview')
 
