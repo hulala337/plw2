@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小鹈鹕迷你桌宠 · Pelican Mini</title>
+<link rel="stylesheet" href="/assets/mini-pet.css">
+<link rel="stylesheet" href="/assets/studio-atmosphere.css">
+</head>
+<body>
+<div class="mini-shell office-scene working" id="scene" data-time="day" data-pelican-skin="classic">
+  <header class="mini-topbar">
+    <button type="button" class="mini-mood-pill" id="miniMoodBtn" title="点击切换状态预览">
+      <i class="mini-dot" id="miniDot"></i>
+      <span id="miniStateText">专注工作中</span>
+    </button>
+    <div class="mini-actions">
+      <button type="button" class="mini-icon-btn" id="expandLiteBtn" title="展开精简办公桌环境">⤢ 办公桌</button>
+      <button type="button" class="mini-icon-btn" id="expandMainBtn" title="打开完整工作台">📊</button>
+    </div>
+  </header>
+
+  <div class="mini-bubble" id="sceneBubble">🐦 陪你在角落安静努力～</div>
+
+  <div class="pelican" id="pelican" aria-label="角落小鹈鹕">
+    <img class="pelican-state pelican-working" src="/assets/illustrations/pelican-working.webp" alt="" draggable="false">
+    <img class="pelican-state pelican-slacking" src="/assets/illustrations/pelican-slacking-boba.webp" alt="" draggable="false">
+    <img class="pelican-state pelican-celebrating" src="/assets/illustrations/pelican-celebrating.webp" alt="" draggable="false">
+    <img class="pelican-state pelican-tired" src="/assets/illustrations/pelican-tired.webp" alt="" draggable="false">
+    <img class="pelican-state pelican-resting" src="/assets/illustrations/pelican-resting.webp" alt="" draggable="false">
+
+    <img class="pelican-skin-variant pelican-skin-coffee" src="/assets/illustrations/pelican-skin-coffee.webp" alt="" draggable="false">
+    <img class="pelican-skin-variant pelican-skin-raincoat" src="/assets/illustrations/pelican-skin-raincoat.webp" alt="" draggable="false">
+    <img class="pelican-skin-variant pelican-skin-explorer" src="/assets/illustrations/pelican-skin-explorer.webp" alt="" draggable="false">
+    <img class="pelican-skin-variant pelican-skin-scholar" src="/assets/illustrations/pelican-skin-scholar.webp" alt="" draggable="false">
+    <img class="pelican-skin-variant pelican-skin-captain" src="/assets/illustrations/pelican-skin-captain.webp" alt="" draggable="false">
+    <img class="pelican-skin-variant pelican-skin-starlight" src="/assets/illustrations/pelican-skin-starlight.webp" alt="" draggable="false">
+    <img class="pelican-skin-variant pelican-skin-champion" src="/assets/illustrations/pelican-skin-champion.webp" alt="" draggable="false">
+  </div>
+
+  <!-- 到时提醒内联确认卡 -->
+  <div class="mini-alert-bar hidden" id="miniAlertBar">
+    <b id="miniAlertTitle">🔔 喝水时间到！</b>
+    <div class="mini-alert-btns">
+      <button type="button" id="miniAckBtn">✓ 收到</button>
+      <button type="button" id="miniSnoozeBtn">💤 5m</button>
+    </div>
+  </div>
+
+  <footer class="mini-foot">
+    <span>◷ <b id="miniWorkTime">0m</b></span>
+    <span>⌨ <b id="miniKeys">0</b></span>
+    <span><b id="miniLv">Lv.1</b></span>
+  </footer>
+</div>
+<script src="/assets/studio-atmosphere.js"></script>
+<script src="/assets/mini-pet.js"></script>
+</body>
+</html>

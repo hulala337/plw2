@@ -439,12 +439,14 @@ function renderStickers(tags) {
     .map((t) => {
       const edgeCls = t.pos_x > 76 ? 'edge-right' : t.pos_x < 22 ? 'edge-left' : '';
       const timeShort = (t.created_at || '').slice(5, 16).replace('T', ' ');
+      const grp = esc(t.group_name || '灵感');
       return (
         `<div class="studio-sticker ${esc(t.color || 'yellow')} ${t.done ? 'done' : ''} ${edgeCls}" ` +
         `data-tag-id="${t.id}" style="left:${t.pos_x}%;top:${t.pos_y}%;--tilt:${t.tilt || -2}deg;">` +
-        `<div class="sticker-text">${esc(t.text)}</div>` +
+        `<div class="sticker-text"><b>[${grp}]</b> ${esc(t.text)}</div>` +
         `<div class="sticker-foot"><span>${esc(timeShort)}</span>` +
         `<div class="sticker-actions">` +
+        `<button type="button" data-tag-rem="${t.id}" title="15分钟后提醒我">⏰</button>` +
         `<button type="button" data-tag-toggle="${t.id}" data-done="${t.done ? '1' : '0'}">${t.done ? '↺' : '✓'}</button>` +
         `<button type="button" data-tag-del="${t.id}">×</button>` +
         `</div></div></div>`
@@ -478,6 +480,24 @@ function renderStickers(tags) {
       if (r.ok) {
         const res = await r.json();
         renderStickers(res.items);
+      }
+    });
+  });
+
+  wall.querySelectorAll('[data-tag-rem]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const r = await fetch(`/api/tags/${btn.dataset.tagRem}/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: 'reminder', minutes_from_now: 15 }),
+      });
+      if (r.ok) {
+        playTone('tap');
+        const res = await r.json();
+        renderReminders(res);
+        setMonitorSlide(4, false);
+        $('sceneBubble').textContent = '🐦 已把这张贴纸转成定时提醒啦！到点我会在电脑屏幕叫你～';
       }
     });
   });
@@ -829,6 +849,7 @@ async function loadSettings() {
     $('weatherEnabled').checked = state.weatherEnabled;
     $('soundsEnabled').checked = state.soundsEnabled;
     $('idleSeconds').value = String(s.idle_seconds || 120);
+    if ($('slackingKeywords')) $('slackingKeywords').value = s.slacking_keywords || '';
   } catch (_) {}
 }
 window.playStudioChirp = () => playTone('chirp');
@@ -917,6 +938,23 @@ function bindEvents() {
     if (!$('reminderPopover').classList.contains('hidden')) $('reminderInput').focus();
   };
   $('openWardrobeBtn').onclick = () => toggleOverlay('wardrobeDrawer');
+  const switchMode = async (m) => {
+    try {
+      const r = await fetch('/api/window/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: m }),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        location.href = d.url || ('/' + m);
+        return;
+      }
+    } catch (_) {}
+    location.href = m === 'mini' ? '/mini' : '/workbench';
+  };
+  if ($('switchMiniBtn')) $('switchMiniBtn').onclick = () => void switchMode('mini');
+  if ($('switchWorkbenchBtn')) $('switchWorkbenchBtn').onclick = () => void switchMode('workbench');
   $('openSettingsBtn').onclick = () => {
     toggleOverlay('settingsPopover');
     refreshHealth();
@@ -979,7 +1017,11 @@ function bindEvents() {
     const r = await fetch('/api/tags', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, color: state.selectedTagColor }),
+      body: JSON.stringify({
+        text,
+        color: state.selectedTagColor,
+        group_name: $('tagGroupSelect')?.value || '灵感',
+      }),
     });
     if (r.ok) {
       const res = await r.json();
@@ -1010,10 +1052,12 @@ function bindEvents() {
     e.preventDefault();
     const text = $('reminderInput').value.trim() || '起身喝口水、活动一下肩膀！';
     const timeHm = $('reminderTimeHm').value.trim();
-    const body = { text };
+    const repeatRule = $('reminderRepeatRule')?.value || 'once';
+    const hasNaturalTime = /^(每天|每日|工作日|半个?小时|\d+|[一二两三四五六七八九十]+|早上|上午|中午|下午|傍晚|晚上|今晚)/.test(text) && /(秒|分|小时|点|:|：)/.test(text);
+    const body = { text, repeat_rule: repeatRule };
     if (timeHm) body.time_hm = timeHm;
-    else if (state.remPreset.sec) body.seconds_from_now = state.remPreset.sec;
-    else body.minutes_from_now = state.remPreset.min || 15;
+    else if (!hasNaturalTime && state.remPreset.sec) body.seconds_from_now = state.remPreset.sec;
+    else if (!hasNaturalTime) body.minutes_from_now = state.remPreset.min || 15;
 
     const r = await fetch('/api/reminders', {
       method: 'POST',
@@ -1049,6 +1093,9 @@ function bindEvents() {
     saveSetting({ sounds_enabled: state.soundsEnabled });
   };
   $('idleSeconds').onchange = (e) => saveSetting({ idle_seconds: Number(e.target.value) });
+  if ($('slackingKeywords')) {
+    $('slackingKeywords').onchange = (e) => saveSetting({ slacking_keywords: e.target.value });
+  }
   $('forgetToday').onclick = async () => {
     if (!confirm('清空今日统计数据？贴纸、等级与已解锁物品不会丢失。')) return;
     const r = await fetch('/api/forget-today', { method: 'POST' });
@@ -1057,7 +1104,7 @@ function bindEvents() {
 }
 
 function connectSse() {
-  if (typeof EventSource === 'undefined') return;
+  if (typeof EventSource === 'undefined' || location.search.includes('nosse=1')) return;
   try {
     const es = new EventSource('/api/events');
     es.addEventListener('connected', () => { state.sseConnected = true; });

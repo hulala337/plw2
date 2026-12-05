@@ -18,6 +18,9 @@ jobs:
       - name: Run unit, studio world, sticky tags & reminder tests
         run: python -m pytest -q tests -k "not playwright"
       - name: JavaScript syntax check
-        run: node --check web/assets/app.js
+        run: |
+          node --check web/assets/studio-atmosphere.js
+          node --check web/assets/app.js
+          node --check web/assets/mini-pet.js
       - name: Run headless self-test
         run: python app.py --self-test --headless

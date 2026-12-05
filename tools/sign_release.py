@@ -10,12 +10,28 @@ from pathlib import Path
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-PROTECTED = [
+REQUIRED_PROTECTED = [
     "VERSION.txt",
     "web/index.html",
     "web/assets/app.js",
     "web/assets/style.css",
+    "web/assets/studio-atmosphere.js",
+    "web/assets/studio-atmosphere.css",
     "web/assets/wechat_qr.png",
+]
+
+OPTIONAL_PROTECTED = [
+    "web/lite.html",
+    "web/mini.html",
+    "web/assets/lite-app.js",
+    "web/assets/lite-style.css",
+    "web/assets/mini-pet.js",
+    "web/assets/mini-pet.css",
+    "web/assets/scene-director.js",
+    "web/assets/pet-fusion.js",
+    "web/assets/scene-unified.css",
+    "web/assets/art-system.css",
+    "web/assets/environment.css",
 ]
 
 
@@ -35,16 +51,30 @@ def load_or_create_private(path: Path) -> Ed25519PrivateKey:
             raise SystemExit(f"invalid Ed25519 private key length: {path}")
         return Ed25519PrivateKey.from_private_bytes(raw)
     key = Ed25519PrivateKey.generate()
-    path.write_bytes(key.private_bytes(
-        serialization.Encoding.Raw,
-        serialization.PrivateFormat.Raw,
-        serialization.NoEncryption(),
-    ))
+    path.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.Raw,
+            serialization.PrivateFormat.Raw,
+            serialization.NoEncryption(),
+        )
+    )
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
     return key
+
+
+def collect_protected_paths(root: Path) -> list[str]:
+    paths: list[str] = []
+    for rel in REQUIRED_PROTECTED:
+        if not (root / rel).is_file():
+            raise SystemExit(f"missing protected file: {rel}")
+        paths.append(rel)
+    for rel in OPTIONAL_PROTECTED:
+        if (root / rel).is_file():
+            paths.append(rel)
+    return paths
 
 
 def main() -> int:
@@ -66,12 +96,8 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    entries = []
-    for rel in PROTECTED:
-        path = root / rel
-        if not path.is_file():
-            raise SystemExit(f"missing protected file: {rel}")
-        entries.append({"path": rel, "sha256": sha256(path)})
+    protected_list = collect_protected_paths(root)
+    entries = [{"path": rel, "sha256": sha256(root / rel)} for rel in protected_list]
 
     manifest = {
         "format": 1,
@@ -84,8 +110,8 @@ def main() -> int:
     (security / "release_manifest.json").write_bytes(manifest_bytes)
     sig = key.sign(manifest_bytes)
     (security / "release_manifest.sig").write_text(base64.b64encode(sig).decode("ascii"), encoding="ascii")
-    print("Signed protected assets:")
-    for rel in PROTECTED:
+    print(f"Signed {len(protected_list)} protected assets:")
+    for rel in protected_list:
         print("  -", rel)
     print("Private key:", Path(args.private_key).expanduser().resolve())
     return 0

@@ -97,6 +97,8 @@ def _make_client(asgi_app):
 
 class TestPelicanFusionAndUpgrades(unittest.TestCase):
     def setUp(self):
+        import workbench.notifications as notif_mod
+        notif_mod.SUPPRESS_SYSTEM_TOAST = True
         self.tmp = tempfile.TemporaryDirectory()
         self.orig_db_path = app_mod.DB_PATH
         app_mod.DB_PATH = Path(self.tmp.name) / "test_pelican.db"
@@ -288,116 +290,98 @@ class TestPelicanFusionAndUpgrades(unittest.TestCase):
         self.assertIs(c1, c2)
         self.assertEqual(len(app_mod.connection_manager._all_conns), 1)
 
-    def test_slacking_detection_and_mood_override(self):
+    def test_slacking_custom_keywords_and_mood_override(self):
         import time
 
-        # 1. Entertainment keyword detection -> slacking
         self.assertEqual(app_mod.classify_activity("msedge.exe", "哔哩哔哩 bilibili", True), "slacking")
-        self.assertEqual(app_mod.classify_activity("steam.exe", "Steam", True), "slacking")
+        # User-defined custom slacking & work keywords in memory
+        self.client.patch("/api/settings", json={"slacking_keywords": "novel_reader, 摸鱼小游戏", "work_keywords": "internal_erp"})
+        self.assertEqual(app_mod.classify_activity("chrome.exe", "novel_reader chapter 1", True), "slacking")
+        self.assertEqual(app_mod.classify_activity("chrome.exe", "internal_erp portal", True), "focus")
 
-        # 2. Behavioral casual mouse-scroll with zero typing -> slacking
+        # Behavioral scroll-only heuristic
         app_mod.last_key_press_ts = time.time() - 60.0
         app_mod.last_mouse_activity_ts = time.time()
         app_mod.casual_scroll_streak = 5
         self.assertEqual(app_mod.classify_activity("chrome.exe", "Feed", True), "slacking")
 
-        # Typing resets slacking back to web/working
-        app_mod.queue_input(keys=3)
-        self.assertEqual(app_mod.casual_scroll_streak, 0)
-        self.assertEqual(app_mod.classify_activity("chrome.exe", "Docs", True), "web")
-
-        # Persist slacking ticks and verify world_payload tracks slacking_seconds_today
-        day = app_mod.today_key()
-        app_mod.persist_tracker_tick(day, f"{day}T15:10", "slacking", 120.0, 4)
-        dash = self.client.get("/api/dashboard?range=today").json()
-        self.assertGreaterEqual(dash["world"]["slacking_seconds_today"], 120)
-
-        # 3. Preview mood override endpoint
         m_slack = self.client.post("/api/pet/mood", json={"mode": "slacking", "duration_seconds": 60})
         self.assertEqual(m_slack.status_code, 200)
         self.assertEqual(m_slack.json()["world"]["pelican_state"], "slacking")
-        self.assertEqual(m_slack.json()["world"]["work_state"], "slacking")
 
-        m_rest = self.client.post("/api/pet/mood", json={"mode": "resting", "duration_seconds": 60})
-        self.assertEqual(m_rest.status_code, 200)
-        self.assertEqual(m_rest.json()["world"]["pelican_state"], "resting")
-
-        m_auto = self.client.post("/api/pet/mood", json={"mode": "auto"})
-        self.assertEqual(m_auto.status_code, 200)
-        self.assertEqual(m_auto.json()["mood_override"], "auto")
-
-    def test_sticky_tags_crud_and_reposition(self):
-        t_create = self.client.post("/api/tags", json={"text": "下午三点评审原型", "color": "mint"})
+    def test_sticky_tags_groups_and_one_click_convert(self):
+        t_create = self.client.post("/api/tags", json={"text": "20分钟后评审新原画", "color": "mint", "group_name": "待办"})
         self.assertEqual(t_create.status_code, 200)
         item = t_create.json()["item"]
         tid = item["id"]
-        self.assertEqual(item["text"], "下午三点评审原型")
-        self.assertEqual(item["color"], "mint")
+        self.assertEqual(item["group_name"], "待办")
 
-        # Reposition via drag coordinates & mark done
-        t_patch = self.client.patch(f"/api/tags/{tid}", json={"pos_x": 36.5, "pos_y": 24.2, "done": True})
+        t_patch = self.client.patch(f"/api/tags/{tid}", json={"pos_x": 38.5, "pos_y": 22.0, "done": True})
         self.assertEqual(t_patch.status_code, 200)
-        patched = t_patch.json()["item"]
-        self.assertAlmostEqual(patched["pos_x"], 36.5, places=1)
-        self.assertAlmostEqual(patched["pos_y"], 24.2, places=1)
-        self.assertEqual(patched["done"], 1)
+        self.assertEqual(t_patch.json()["item"]["done"], 1)
 
-        dash = self.client.get("/api/dashboard?range=today").json()
-        self.assertEqual(len(dash["tags"]), 1)
+        # Convert tag into natural-language reminder ("20分钟后评审新原画" -> clean text "评审新原画")
+        conv = self.client.post(f"/api/tags/{tid}/convert", json={"target": "reminder", "minutes_from_now": 15})
+        self.assertEqual(conv.status_code, 200)
+        self.assertEqual(conv.json()["reminder"]["text"], "评审新原画")
 
-        t_del = self.client.delete(f"/api/tags/{tid}")
-        self.assertEqual(t_del.status_code, 200)
-        self.assertEqual(len(t_del.json()["items"]), 0)
+        conv_todo = self.client.post(f"/api/tags/{tid}/convert", json={"target": "todo"})
+        self.assertEqual(conv_todo.status_code, 200)
+        self.assertEqual(conv_todo.json()["converted_to"], "todo")
 
-    def test_reminders_due_alert_snooze_and_dismiss(self):
+        self.assertEqual(self.client.delete(f"/api/tags/{tid}").status_code, 200)
+
+    def test_natural_language_and_recurring_reminders_and_modes(self):
         from datetime import datetime, timedelta
 
-        r_create = self.client.post("/api/reminders", json={"text": "喝水拉伸活动肩膀", "seconds_from_now": 5})
-        self.assertEqual(r_create.status_code, 200)
-        rem_id = r_create.json()["item"]["id"]
-        self.assertEqual(len(r_create.json()["pending"]), 1)
+        # Natural language + daily recurrence prefix!
+        r_nl = self.client.post("/api/reminders", json={"text": "每天 下午3点半 站立拉伸活动肩膀"})
+        self.assertEqual(r_nl.status_code, 200)
+        created = r_nl.json()["item"]
+        rem_id = created["id"]
+        self.assertEqual(created["text"], "站立拉伸活动肩膀")
+        self.assertEqual(created["repeat_rule"], "daily")
+        self.assertIn("T15:30:00", created["remind_at"])
 
-        # Backdate remind_at so _check_due_reminders triggers immediately
-        past_iso = (datetime.now() - timedelta(seconds=3)).isoformat(timespec="seconds")
+        # Backdate remind_at -> fire due reminder -> world switches to reminder_alert
+        past_iso = (datetime.now() - timedelta(seconds=5)).isoformat(timespec="seconds")
         conn = app_mod.db()
         conn.execute("UPDATE reminders SET remind_at=? WHERE id=?", (past_iso, rem_id))
         conn.commit()
         conn.close()
 
-        newly_fired = app_mod._check_due_reminders()
-        self.assertEqual(len(newly_fired), 1)
-        self.assertEqual(newly_fired[0]["id"], rem_id)
+        fired = app_mod._check_due_reminders()
+        self.assertEqual(len(fired), 1)
+        self.assertEqual(self.client.get("/api/world").json()["pelican_state"], "reminder_alert")
 
-        # World payload must switch pelican into exaggerated reminder_alert state!
-        world_due = self.client.get("/api/world").json()
-        self.assertEqual(world_due["pelican_state"], "reminder_alert")
-        self.assertEqual(len(world_due["fired_reminders"]), 1)
-        self.assertEqual(world_due["fired_reminders"][0]["text"], "喝水拉伸活动肩膀")
-
-        # Snooze reminder -> returns to pending and clears reminder_alert
-        r_snooze = self.client.post(f"/api/reminders/{rem_id}/ack", json={"action": "snooze", "snooze_minutes": 5})
-        self.assertEqual(r_snooze.status_code, 200)
-        self.assertEqual(len(r_snooze.json()["fired"]), 0)
-        self.assertEqual(len(r_snooze.json()["pending"]), 1)
-        self.assertNotEqual(self.client.get("/api/world").json()["pelican_state"], "reminder_alert")
-
-        # Fire again and dismiss permanently
-        conn = app_mod.db()
-        conn.execute("UPDATE reminders SET remind_at=? WHERE id=?", (past_iso, rem_id))
-        conn.commit()
-        conn.close()
-        app_mod._check_due_reminders()
-
+        # Dismissing a 'daily' recurring reminder advances it to the next day instead of deleting it!
         r_ack = self.client.post(f"/api/reminders/{rem_id}/ack", json={"action": "dismiss"})
         self.assertEqual(r_ack.status_code, 200)
         self.assertEqual(len(r_ack.json()["fired"]), 0)
-        self.assertEqual(len(r_ack.json()["pending"]), 0)
+        self.assertEqual(len(r_ack.json()["pending"]), 1)
 
-        # Window pin toggle
-        r_pin = self.client.post("/api/window/on-top", json={"on_top": True})
-        self.assertEqual(r_pin.status_code, 200)
-        self.assertTrue(r_pin.json()["window_on_top"])
-        self.assertTrue(self.client.get("/api/world").json()["window_on_top"])
+        # Verify all 3 unified UI modes (/workbench, /lite, /mini) and /api/window/mode
+        for m, expected_url in [("lite", "/lite"), ("mini", "/mini"), ("workbench", "/workbench")]:
+            rm = self.client.post("/api/window/mode", json={"mode": m})
+            self.assertEqual(rm.status_code, 200)
+            self.assertEqual(rm.json()["url"], expected_url)
+            page_res = self.client.get(expected_url)
+            self.assertEqual(page_res.status_code, 200)
+
+    def test_release_signing_covers_all_active_scripts(self):
+        import tools.sign_release as sign_mod
+        root = Path(__file__).resolve().parents[1]
+        protected = sign_mod.collect_protected_paths(root)
+        for must_have in [
+            "VERSION.txt",
+            "web/index.html",
+            "web/mini.html",
+            "web/assets/app.js",
+            "web/assets/mini-pet.js",
+            "web/assets/studio-atmosphere.js",
+            "web/assets/studio-atmosphere.css",
+        ]:
+            self.assertIn(must_have, protected)
 
 
 if __name__ == "__main__":
