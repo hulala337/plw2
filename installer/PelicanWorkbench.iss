@@ -1,6 +1,6 @@
 #define MyAppName "鹈鹕办公桌宠"
 #ifndef MyAppVersion
-#define MyAppVersion "3.9.1"
+#define MyAppVersion "4.0.0"
 #endif
 #define MyAppPublisher "TF7Z-XY"
 #define MyAppExeName "PelicanLitePet.exe"
@@ -18,11 +18,14 @@ SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=..\web\assets\app_icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayName={#MyAppName} {#MyAppVersion}
+CloseApplications=yes
+CloseApplicationsFilter=PelicanLitePet.exe
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 [Files]
-Source: "..\dist\PelicanLitePet.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\PelicanLitePet\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\desktop-pet\src-tauri\target\release\PelicanPet.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\desktop-pet\src-tauri\target\release\KuroCat.exe"; DestDir: "{app}"; DestName: "PelicanPet.exe"; Flags: ignoreversion skipifsourcedoesntexist
 [Icons]

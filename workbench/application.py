@@ -75,6 +75,7 @@ from workbench.monitors import (
 from workbench.pomodoro import pomodoro_timer
 from workbench.progression import level_for_xp
 from workbench.sse import sse_bus
+from workbench.updater import check_for_updates, is_allowed_external_url
 from workbench.weather import resolve_visual_weather
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
@@ -394,6 +395,12 @@ class SettingsPatch(BaseModel):
     slacking_keywords: str | None = Field(default=None, max_length=600)
     work_keywords: str | None = Field(default=None, max_length=600)
     ui_mode: str | None = Field(default=None, max_length=20)
+    onboarding_done: bool | None = None
+
+
+class ExternalUrlIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=8, max_length=320)
 
 
 class TagCreateIn(BaseModel):
@@ -2461,11 +2468,75 @@ def _resolve_startup_mode() -> str:
     return "mini" if saved == "mini" else "lite"
 
 
+def _get_winforms_browser_form():
+    if webview_window is None:
+        return None
+    native = getattr(webview_window, "native", None)
+    if native is not None:
+        return native
+    with suppress(Exception):
+        from webview.platforms.winforms import BrowserView
+        uid = getattr(webview_window, "uid", None)
+        if uid and uid in BrowserView.instances:
+            return BrowserView.instances[uid]
+    return None
+
+
+def _run_on_winforms_ui(callback) -> bool:
+    form = _get_winforms_browser_form()
+    if form is None:
+        return False
+    try:
+        if getattr(form, "InvokeRequired", False):
+            from System import Func, Type
+            form.Invoke(Func[Type](lambda: (callback(form), None)[1]))
+        else:
+            callback(form)
+        return True
+    except Exception:
+        return False
+
+
+def _set_webview_frameless(enabled: bool) -> None:
+    if os.name != "nt" or webview_window is None:
+        return
+
+    def _apply(form) -> None:
+        import ctypes
+        import System.Windows.Forms as WinForms
+
+        form.FormBorderStyle = (
+            getattr(WinForms.FormBorderStyle, "None")
+            if enabled
+            else WinForms.FormBorderStyle.Sizable
+        )
+        with suppress(Exception):
+            hwnd = int(form.Handle.ToInt64())
+            pref = ctypes.c_int(2)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
+
+    _run_on_winforms_ui(_apply)
+
+
+def _start_native_window_drag() -> bool:
+    if os.name != "nt" or webview_window is None:
+        return False
+
+    def _drag(form) -> None:
+        import ctypes
+        hwnd = int(form.Handle.ToInt64())
+        ctypes.windll.user32.ReleaseCapture()
+        ctypes.windll.user32.SendMessageW(hwnd, 0x00A1, 2, 0)
+
+    return _run_on_winforms_ui(_drag)
+
+
 def _apply_webview_geometry(mode: str) -> None:
     if webview_window is None:
         return
     with suppress(Exception):
         if mode == "mini":
+            _set_webview_frameless(True)
             webview_window.resize(420, 350)
             webview_window.on_top = True
             displays = display_info().get("monitors") or []
@@ -2473,6 +2544,7 @@ def _apply_webview_geometry(mode: str) -> None:
                 m0 = displays[0]
                 webview_window.move(int(m0["right"]) - 442, int(m0["bottom"]) - 396)
         else:
+            _set_webview_frameless(False)
             webview_window.resize(980, 620)
             webview_window.on_top = setting_get("window_on_top", "0") == "1"
 
@@ -2502,8 +2574,14 @@ def open_ui(initial_mode: str | None = None) -> bool:
                 height=win_h,
                 min_size=(340, 290),
                 on_top=pin_top,
+                frameless=(mode == "mini"),
+                easy_drag=(mode == "mini"),
                 background_color="#13293a",
             )
+
+            def on_shown():
+                if mode == "mini":
+                    _set_webview_frameless(True)
 
             def on_closing():
                 if STOP.is_set():
@@ -2512,6 +2590,7 @@ def open_ui(initial_mode: str | None = None) -> bool:
                     webview_window.hide()
                 return False
 
+            webview_window.events.shown += on_shown
             webview_window.events.closing += on_closing
             webview.start(gui="edgechromium", debug=False)
             return True
@@ -2935,6 +3014,7 @@ def get_settings():
         "slacking_keywords": setting_get("slacking_keywords", ""),
         "work_keywords": setting_get("work_keywords", ""),
         "ui_mode": setting_get("ui_mode", DEFAULT_UI_MODE),
+        "onboarding_done": setting_get("onboarding_done", "0") == "1",
         "privacy": {
             "local_only": not weather_on,
             "actual_input": False,
@@ -2966,6 +3046,8 @@ def patch_settings(item: SettingsPatch):
         setting_set("work_keywords", item.work_keywords.strip()[:500])
     if item.ui_mode is not None and item.ui_mode.strip().lower() in {"workbench", "lite", "mini"}:
         setting_set("ui_mode", item.ui_mode.strip().lower())
+    if item.onboarding_done is not None:
+        setting_set("onboarding_done", "1" if item.onboarding_done else "0")
     payload = get_settings()
     sse_bus.publish("settings", payload)
     return payload
@@ -3871,6 +3953,35 @@ def api_window_show(mode: str | None = None):
         return {"ok": True, "shown": True}
     threading.Thread(target=open_ui, args=(target_mode,), daemon=True, name="ui-reopen").start()
     return {"ok": True, "shown": True}
+
+
+@api.post("/api/window/hide")
+def api_window_hide():
+    if webview_window is not None:
+        with suppress(Exception):
+            webview_window.hide()
+        return {"ok": True, "hidden": True}
+    return {"ok": True, "hidden": False}
+
+
+@api.post("/api/window/start-drag")
+def api_window_start_drag():
+    return {"ok": True, "dragging": _start_native_window_drag()}
+
+
+@api.get("/api/update-check")
+def api_update_check(force: bool = False):
+    return check_for_updates(VERSION, force=force)
+
+
+@api.post("/api/open-external")
+def api_open_external(item: ExternalUrlIn):
+    url = item.url.strip()
+    if not is_allowed_external_url(url):
+        raise HTTPException(400, "仅允许打开官方 GitHub 发布页链接")
+    with suppress(Exception):
+        webbrowser.open(url)
+    return {"ok": True, "url": url}
 
 
 def initiate_graceful_shutdown(tracker_thread: threading.Thread | None = None) -> None:

@@ -239,6 +239,48 @@ class TestMultiMonitorAndFunctionalFixes(unittest.TestCase):
             self.assertIn(str((app_mod.BASE / "app.py").resolve()), cmd)
             self.assertNotIn("application.py", cmd)
 
+    def test_v4_updater_onboarding_and_frameless_mini_endpoints(self) -> None:
+        from workbench.updater import is_newer_version, parse_semver
+
+        self.assertEqual(parse_semver("v4.0.0"), (4, 0, 0))
+        self.assertTrue(is_newer_version("4.1.0", "4.0.0"))
+        self.assertFalse(is_newer_version("3.9.1", "4.0.0"))
+
+        with patch(
+            "workbench.updater._fetch_latest_release_json",
+            return_value={
+                "tag_name": "v9.9.9",
+                "name": "Pelican Workbench v9.9.9",
+                "html_url": "https://github.com/hulala337/plw2/releases/tag/v9.9.9",
+                "published_at": "2026-12-05T08:00:00Z",
+                "body": "Test release notes",
+            },
+        ):
+            ru = self.client.get("/api/update-check?force=1")
+            self.assertEqual(ru.status_code, 200)
+            body = ru.json()
+            self.assertTrue(body["ok"])
+            self.assertTrue(body["has_update"])
+            self.assertEqual(body["latest_version"], "9.9.9")
+
+        with patch("workbench.updater._fetch_latest_release_json", return_value=None):
+            ru_off = self.client.get("/api/update-check?force=1")
+            self.assertEqual(ru_off.status_code, 200)
+            self.assertTrue(ru_off.json()["offline"])
+            self.assertFalse(ru_off.json()["has_update"])
+
+        with patch("workbench.application.webbrowser.open", return_value=True):
+            ok_ext = self.client.post("/api/open-external", json={"url": "https://github.com/hulala337/plw2/releases/latest"})
+            self.assertEqual(ok_ext.status_code, 200)
+        bad_ext = self.client.post("/api/open-external", json={"url": "https://evil.example.com/phish"})
+        self.assertEqual(bad_ext.status_code, 400)
+
+        self.assertFalse(self.client.get("/api/settings").json()["onboarding_done"])
+        self.assertEqual(self.client.patch("/api/settings", json={"onboarding_done": True}).status_code, 200)
+        self.assertTrue(self.client.get("/api/settings").json()["onboarding_done"])
+        self.assertEqual(self.client.post("/api/window/start-drag").status_code, 200)
+        self.assertEqual(self.client.post("/api/window/hide").status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()
