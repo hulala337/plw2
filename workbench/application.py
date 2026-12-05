@@ -1123,7 +1123,6 @@ def self_test() -> int:
         js = (WEB / "assets" / "app.js").read_text(encoding="utf-8")
         import re
         html_ids = set(re.findall(r'id="([^"]+)"', html))
-        # Ignore optional workbench switcher button when omitted on pure lite branch
         js_ids = set(re.findall(r"\$\('([^']+)'\)", js)) - {"switchWorkbenchBtn"}
         missing_dom = sorted(js_ids - html_ids)
         if missing_dom:
@@ -1921,6 +1920,8 @@ def world_payload() -> dict:
     effective_scene = selected_scene
     if selected_scene == "office" and displays["count"] >= 2 and ("scene", "dual_monitor_office") in unlocked:
         effective_scene = "dual_monitor_office"
+    scene_meta = next((s for s in g.get("scenes", []) if s["id"] == effective_scene), None)
+    scene_weather = str(scene_meta.get("weather") or "clear") if scene_meta else "clear"
 
     selected_pelican = eq.get("pelican", "classic")
     selected_outfit = eq.get("outfit", "default")
@@ -2087,6 +2088,7 @@ def world_payload() -> dict:
         "window_on_top": window_on_top,
         "ui_mode": ui_mode,
         "time_phase": time_phase,
+        "scene_weather": scene_weather,
         "weather_enabled": weather_enabled,
         "weather_city": weather_city,
         "weather_source": "local_visual" if weather_enabled else "disabled",

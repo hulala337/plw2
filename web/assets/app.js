@@ -358,6 +358,9 @@ function renderStudioWorld() {
   scene.dataset.pelicanSkin = w.visual_pelican_skin || w.pelican || 'classic';
   scene.dataset.outfit = w.outfit || 'default';
   scene.dataset.time = timePhase;
+  const sceneWeather = (w.scene_weather && w.scene_weather !== 'clear') ? w.scene_weather : (state.realWeatherKind || '');
+  if (sceneWeather) scene.dataset.weather = sceneWeather;
+  else if (!state.weatherEnabled) delete scene.dataset.weather;
   scene.dataset.monitors = String(Math.min(3, Math.max(1, Number(w.display_count || d.display?.count || 1))));
   if (w.effect) scene.dataset.effect = w.effect;
   else delete scene.dataset.effect;
@@ -795,12 +798,19 @@ async function renderWeather() {
     $('weather').textContent = `${cityPrefix}${w.temperature}°C · ${w.label}`;
     $('weatherArtIcon').src = WEATHER_ART[w.artKind || w.kind] || WEATHER_ART.clear;
     $('weatherArtIcon').style.display = '';
-    scene.dataset.weather = w.kind || 'clear';
+    state.realWeatherKind = w.kind || 'clear';
+    const sw = state.data?.world?.scene_weather;
+    scene.dataset.realWeather = state.realWeatherKind;
+    scene.dataset.weather = (sw && sw !== 'clear') ? sw : state.realWeatherKind;
   };
   if (!state.weatherEnabled) {
+    state.realWeatherKind = '';
     $('weather').textContent = '本地光影';
     $('weatherArtIcon').style.display = 'none';
-    delete scene.dataset.weather;
+    delete scene.dataset.realWeather;
+    const sw = state.data?.world?.scene_weather;
+    if (sw && sw !== 'clear') scene.dataset.weather = sw;
+    else delete scene.dataset.weather;
     return;
   }
   const customCity = ($('weatherCity')?.value || state.weatherCity || '').trim();

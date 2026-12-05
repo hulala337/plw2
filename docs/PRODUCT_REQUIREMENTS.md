@@ -1,7 +1,7 @@
 # Pelican Workbench 产品需求与功能完整基线
 
-> 版本基线：V3.6.0  
-> 状态基线：GitHub `main`  
+> 版本基线：V3.8.0  
+> 状态基线：GitHub `main` & `lite-desktop-pet`  
 > 文档性质：产品需求、功能边界、数据链路、UI、世界系统、美术系统、隐私、安全、发布与验收的统一说明。  
 > 目的：避免“代码实现了一个功能、UI 描述了另一个功能、资产生产又按照第三个功能制作”的情况。
 
@@ -42,13 +42,14 @@ Pelican Workbench（鹈鹕工作台）是一款 Windows 本地工作伴侣应用
 | Growth | XP/Level | 已实现 | 已接入 | 完整成长闭环 |
 | Growth | Achievement | 已实现 | 已接入 | 扩展成就目录 |
 | Growth | Unlock | 已实现 | 已接入 | 扩展内容目录 |
-| Collection | Pelican/Outfit/Accessory/Scene/Decoration/Effect | 已实现数据层 | 已接入装备交互 | 完整装备闭环验收 |
-| Equipment | 装备持久化与校验 | 已实现 API/DB | 已接入成长中心选择 | Windows 重启/异常路径验收 |
-| World | Scene/Pelican/Outfit/Decoration/Effect 投影 | 已实现 | Today 已消费 | 完整动态世界验收 |
-| Weather | 本地天气视觉 | 已实现前端 Open-Meteo | 已接入 | 缓存、离线 fallback、隐私提示与运行时验收 |
-| Time | Morning/Day/Dusk/Night | 已实现 World projection | Today 已消费 | 更完整环境状态机验收 |
-| Visual | 角色/办公室分层资产 | 已有 V3.6 资产体系 | 已接入 | 最终原创插画资产 |
-| Animation | 局部眼神/打字等微动画 | 已有 V3.6-E | 已接入 | 状态驱动动画系统 |
+| Collection | Pelican/Outfit/Accessory/Scene/Decoration/Effect | 已实现数据层与通用服饰投影 | 已接入全模式装备与卸下交互 | 已验收 |
+| Equipment | 装备持久化与校验 | 已实现 API/DB（含 403/404 与多摆件共存） | 已接入成长中心选择 | 已验收 |
+| World | Scene/Pelican/Outfit/Decoration/Effect 投影 | 已实现 10 态驱动与多模共享 | `/` · `/lite` · `/mini` 已消费 | 已验收 |
+| Weather | 本地天气与场景天气解耦 | 已实现 `/api/weather`（定位/城市/免定位 IP/离线四级兜底 + 30m 缓存） | 已接入顶栏与设置页城市配置 | 已验收 |
+| Time | Morning/Day/Dusk/Night | 已实现 World projection | 全模式已消费 | 已验收 |
+| Visual | 角色/办公室分层资产 | 已完成 V3.8 B01 全量原画重绘（Lv.1-24 共 50 项） | 已接入 | 已验收 |
+| Animation | 多帧敲键/吸奶茶/分造型眨眼与微动效 | 已实现全皮肤自适应帧率引擎 + `prefers-reduced-motion` | 已接入 | 已验收 |
+| Companion | 和纸贴纸墙、自然语言/周期提醒、跨重启番茄钟、出海鱼篓、单源桌宠桥接 | 已实现 API/DB/SSE | `/` · `/lite` · `/mini` 全打通 | 已验收 |
 | Tray | Windows Tray | 已实现 | 系统级 | 完善菜单与状态 |
 | Startup | Windows 开机自启动 | 已实现 | Settings | 稳定 |
 | Privacy | 不保存实际输入/窗口标题/URL | 已实现边界 | Settings 已说明 | 持续保持 |
@@ -88,7 +89,7 @@ Pelican Workbench（鹈鹕工作台）是一款 Windows 本地工作伴侣应用
 - 活动事件
 - 跨显示器切换次数
 
-鼠标距离必须基于虚拟桌面像素坐标连续计算，不得用一个固定前端换算比例冒充真实物理距离。
+鼠标距离必须基于虚拟桌面像素坐标连续计算，不得用一个固定前端换算比例冒充真实物理距离。V3.8 通过后端读取每块显示器的 `GetDpiForMonitor`（`MDT_EFFECTIVE_DPI` 与 `MDT_RAW_DPI`）及 EDID 物理面板尺寸（mm），将 `cursor_distance_px` 归一化为跨屏一致的 96-DPI 逻辑像素（消除跨屏边缘比例跳变），同时按真实面板 PPI 计算 `cursor_distance_m`（物理滑行米数）。
 
 ### 3.3 工作/空闲
 
@@ -314,7 +315,7 @@ Equipment 必须支持：
 - 重启后装备保持
 - World 使用 Equipment 生成当前世界投影
 
-**当前状态：Equipment 已接入成长中心的可操作选择界面，并通过 `/api/equipment` 持久化；仍需完成 Windows 重启、锁定项、未知 ID、多装饰共存等运行时验收。**
+**当前状态：Equipment 已接入成长中心与精简端衣橱的可操作选择界面，通过 `/api/equipment` 持久化，并完成重启恢复、未解锁 403 拦截、未知 ID 404 拦截、通用服装视觉投影与多摆件共存运行时验收。**
 
 ## 10. World：动态工作世界
 
@@ -340,7 +341,7 @@ World 由数据组合，而不是一张不可变背景：
 1. **真实天气数据**
 2. **可收藏/可装备的视觉天气**
 
-当前代码已通过浏览器地理定位调用 Open-Meteo 获取当前天气，仅用于视觉，不写入工作统计；天气关闭时不发起天气请求。仍需补齐缓存、离线 fallback、运行时验收。天气服务边界必须明确：
+当前代码通过 `/api/weather` 提供四级容错解析（用户手动配置城市 → 浏览器地理定位 → 台式机免定位 IP 粗略城市 → 离线季节微气候兜底）与 30 分钟缓存，仅用于视觉，不向数据库写入任何坐标或位置；天气关闭时不发起任何外部请求。同时 `world_payload()` 输出独立的 `scene_weather`，使听雨咖啡窗台、雪霁暖窗、晨雾海湾等可收藏场景天气与顶栏真实天气互不覆盖。天气服务边界必须明确：
 - 数据源
 - 更新频率
 - 离线 fallback

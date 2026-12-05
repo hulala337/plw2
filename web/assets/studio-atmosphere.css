@@ -236,3 +236,13 @@ body.instant-render *::after {
   45%      { transform: translateY(-8px) rotate(3deg) scale(1.01, 0.99); }
   68%      { transform: translateY(-18px) rotate(-2deg) scale(0.98, 1.04); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  #scene *,
+  #scene *::before,
+  #scene *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

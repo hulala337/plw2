@@ -10,11 +10,11 @@
     },
     {
       "path": "web/assets/app.js",
-      "sha256": "d521f83d15f2b97348f933395125185ac13b69c3fc16ffd3143f3a06149964a1"
+      "sha256": "9d1641449c5c166b4cc53d3936879026bcc0fef92e59f03ac2f856e8b2bdac64"
     },
     {
       "path": "web/assets/style.css",
-      "sha256": "05ead08af958fd2d9c15fe6c4b3678d0f6202e69acd6ec184eeaa3e7cef2777d"
+      "sha256": "2df5aba18394d844003b4a4a1ce5c2ad5038bbf7ddb8c1d824f6f409745f2529"
     },
     {
       "path": "web/assets/studio-atmosphere.js",
@@ -22,7 +22,7 @@
     },
     {
       "path": "web/assets/studio-atmosphere.css",
-      "sha256": "1b188c668745c78fceeb85b84eb1920d986970510bbed5136a5138667b57b40e"
+      "sha256": "cda7b8327f83a8f99a16f5ed9b29acbb5a474bf2f600da7ed26a0fa80bae478a"
     },
     {
       "path": "web/assets/wechat_qr.png",
@@ -38,7 +38,7 @@
     },
     {
       "path": "web/assets/mini-pet.css",
-      "sha256": "0386d7c24797456c37f0934a9a97e238d496059af93a28f0f62fba3cf1b75f25"
+      "sha256": "eae49b77b82de4c4ddb66b5a36d457b9b629c729b9f663e542acbea12b888a56"
     }
   ],
   "format": 1,
