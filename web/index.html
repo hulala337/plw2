@@ -245,6 +245,7 @@
           <span id="focusStatus" class="status">待命</span>
         </div>
         <div class="rhythm" aria-hidden="true"><small>今日节奏</small><b id="rhythm">0</b><span>/100</span><div><i id="rhythmBar"></i></div></div>
+        <div class="today-Context-strip" id="todayDisplayBar">正在识别显示器与点击统计…</div>
       </section>
 
       <!-- 全宽时间轴 -->
@@ -358,6 +359,7 @@
       </div>
       <div class="report" id="statsReport"></div>
       <div class="stats-grid"><div class="panel"><div class="panel-head"><div><span class="eyebrow">TREND</span><h2>工作时长</h2></div></div><div class="trend" id="statsTrend"></div></div><div class="panel export"><div class="export-art-head"><img src="/assets/ui-art/icon-export.webp" alt="" draggable="false" loading="lazy"><div><span class="eyebrow">YOUR DATA</span><h2>导出与隐私</h2></div></div><p>导出的内容只有统计数字、工作分类和 Session，不包含实际输入、窗口标题、URL 或文档正文。</p><div class="export-btns"><a class="primary" id="csv" download>导出 CSV</a><a class="ghost" id="xlsx" download>导出 Excel</a></div><div class="wb-key-insights"><small class="sub-eyebrow" style="margin-top:14px;display:block;">输入行为细分 &amp; 高频键位分类（不记录文字）</small><div id="statsKeyBreakdown" class="wb-key-chips"></div><div id="statsTopKeys" class="wb-key-chips" style="margin-top:6px;"></div></div></div></div>
+      <div class="stats-grid" style="margin-top:16px;"><div class="panel"><div class="panel-head"><div><span class="eyebrow">CATEGORIES</span><h2>工作类别占比（当前范围）</h2></div></div><div id="statsCategoryList" class="stats-cat-list"></div></div><div class="panel"><div class="panel-head"><div><span class="eyebrow">FOCUS SESSIONS</span><h2>专注 Session 记录（当前范围）</h2></div></div><div id="statsSessionList" class="stats-session-list"></div></div></div>
     </section>
 
     <!-- 成长中心 -->

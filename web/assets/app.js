@@ -174,6 +174,11 @@ function setView(view){
 const on=(id,event,fn)=>{const el=$(id);if(el)el.addEventListener(event,fn);return el;};
 document.querySelectorAll('.nav[data-view]').forEach(n=>n.addEventListener('click',e=>{e.preventDefault();setView(n.dataset.view);}));
 document.querySelectorAll('[data-view-jump]').forEach(n=>n.addEventListener('click',e=>{e.preventDefault();setView(n.dataset.viewJump);}));
+document.querySelectorAll('[data-action="autostart"]').forEach(btn=>btn.addEventListener('click',e=>{
+  if(e.target.closest('label')||e.target.tagName==='INPUT')return;
+  const cb=$('autostart');
+  if(cb){cb.checked=!cb.checked;cb.dispatchEvent(new Event('change'));}
+}));
 document.querySelectorAll('[data-switch-mode]').forEach(btn=>btn.addEventListener('click',async()=>{
   const m=btn.dataset.switchMode;
   try{
@@ -205,6 +210,11 @@ function renderMetrics(){
       :`已识别：${d.display.count} 个显示器 (${specStr}) · 跨屏防跳变与异构 DPI/PPI 校准已启用 · 今日跨屏 ${sw} 次`;
     if($('displayInfo'))$('displayInfo').textContent=msg;
     if($('displayInfoSettings'))$('displayInfoSettings').textContent=msg;
+    const curIdx=d.display.current_monitor_index!=null?`当前位于第 ${d.display.current_monitor_index+1} 屏`:'虚拟桌面监听中';
+    const clicks=(s.left_click||0)+(s.right_click||0)+(s.middle_click||0);
+    if($('todayDisplayBar')){
+      $('todayDisplayBar').innerHTML=`<span>🖥️ 显示器：<b>${d.display.count||1}</b> 屏 (${curIdx})</span><span>🖱️ 点击：<b>${fmtNum(clicks)}</b> 次 (左 ${fmtNum(s.left_click||0)} / 右 ${fmtNum(s.right_click||0)} / 中 ${fmtNum(s.middle_click||0)})</span><span>↕ 滚轮：<b>${fmtNum(s.scroll_events||0)}</b> 次</span><span>⇄ 跨屏：<b>${fmtNum(sw)}</b> 次</span><span>☾ 今日空闲：<b>${fmtSec(s.idle_seconds||0)}</b></span>`;
+    }
   }
   $('ops').textContent=fmtNum((s.keys||0)+(s.left_click||0)+(s.right_click||0)+(s.middle_click||0)+(s.scroll_events||0));
   $('longest').textContent=fmtSec(d.longest_focus_seconds);
@@ -268,6 +278,9 @@ function sceneState(){
     el.dataset.worldScene=w.scene||'office';
     el.dataset.pelicanSkin=effSkin;
     el.dataset.outfit=w.outfit||'default';
+    const sceneWeather=(w.scene_weather&&w.scene_weather!=='clear')?w.scene_weather:(state.realWeatherKind||'');
+    if(sceneWeather){el.dataset.weather=sceneWeather;el.classList.toggle('raining',sceneWeather==='rain');el.classList.toggle('snowing',sceneWeather==='snow');}
+    else if(!weatherEnabled){delete el.dataset.weather;el.classList.remove('raining','snowing');}
     if(w.effect)el.dataset.effect=w.effect; else delete el.dataset.effect;
     el.dataset.time=time;
     el.dataset.artScene=time==='night'?'night':(time==='dusk'?'dusk':'day');
@@ -387,7 +400,8 @@ function renderBigTimeline(){
   $('bigTrack').style.minWidth='1440px';
   setupScrubber($('bigTrack'),$('bigScrub'),$('bigLabel'));
   const a=state.data?.summary||{};
-  $('timelineSummary').innerHTML=`<div><small>活跃</small><b>${fmtSec(a.active_seconds)}</b></div><div><small>最长专注</small><b>${fmtSec(state.data?.longest_focus_seconds)}</b></div><div><small>主要类型</small><b>${mainCategory()}</b></div><div><small>当前状态</small><b>${state.data?.active_session?'专注中':'待命'}</b></div>`;
+  const sessCount=(state.data?.sessions||[]).length;
+  $('timelineSummary').innerHTML=`<div><small>活跃</small><b>${fmtSec(a.active_seconds)}</b></div><div><small>空闲</small><b>${fmtSec(a.idle_seconds)}</b></div><div><small>专注 Session</small><b>${sessCount} 段（最长 ${fmtSec(state.data?.longest_focus_seconds)}）</b></div><div><small>主要类型</small><b>${mainCategory()}</b></div><div><small>当前状态</small><b>${state.data?.active_session?'专注中':'待命'}</b></div>`;
 }
 function mainCategory(){return (state.data?.apps||[])[0]?CAT[(state.data.apps[0].category)]?.[0]||state.data.apps[0].category:'—';}
 
@@ -516,24 +530,30 @@ function renderStats(){
   const s=state.data?.summary||{};
   const mMeters=Number(s.cursor_distance_m||0);
   const mouseLabel=fmtNum(Math.round(s.cursor_distance_px||0))+' px'+(mMeters>=0.05?` (${mMeters.toFixed(1)} m)`:'');
+  const totalClicks=(s.left_click||0)+(s.right_click||0)+(s.middle_click||0);
   const summaryHtml=[
-    ['工作',fmtSec(s.active_seconds)],
-    ['键盘',fmtNum(s.keys)],
-    ['输入',fmtNum(s.text_chars)+' 字'],
-    ['鼠标',mouseLabel],
-    ['操作',fmtNum((s.keys||0)+(s.left_click||0)+(s.right_click||0)+(s.middle_click||0)+(s.scroll_events||0))],
+    ['有效工作',fmtSec(s.active_seconds)],
+    ['空闲离开',fmtSec(s.idle_seconds)],
+    ['键盘按键',fmtNum(s.keys)],
+    ['可打印字符',fmtNum(s.text_chars)+' 字'],
+    ['鼠标点击',fmtNum(totalClicks)+' 次'],
+    ['鼠标移动',mouseLabel],
+    ['行为事件',fmtNum(s.activity_events||0)],
     ['最长专注',fmtSec(state.data?.longest_focus_seconds)]
   ].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
   if($('statsReport'))$('statsReport').innerHTML=summaryHtml;
   if($('reportGrid'))$('reportGrid').innerHTML=summaryHtml;
 
+  const otherKeys=Math.max(0,(s.keys||0)-(s.text_chars||0)-(s.backspace||0)-(s.delete_count||0)-(s.enter_count||0)-(s.space_count||0));
   const kb=$('statsKeyBreakdown');
   if(kb){
     kb.innerHTML=[
+      `左键 ${fmtNum(s.left_click||0)} / 右键 ${fmtNum(s.right_click||0)} / 中键 ${fmtNum(s.middle_click||0)}`,
       `退格 ${fmtNum(s.backspace||0)}`,
       `删除 ${fmtNum(s.delete_count||0)}`,
       `回车 ${fmtNum(s.enter_count||0)}`,
       `空格 ${fmtNum(s.space_count||0)}`,
+      `其他功能/控制键 ${fmtNum(otherKeys)}`,
       `滚轮 ${fmtNum(s.scroll_events||0)} 次 (${fmtNum(Math.round(s.scroll_distance_px||0))} px)`,
       `跨屏切换 ${fmtNum(s.monitor_switches||0)} 次`
     ].map(t=>`<span>${t}</span>`).join('');
@@ -554,6 +574,30 @@ function renderStats(){
   const trendHtml=days.map(x=>`<div class="trend-col"><b>${fmtSec(x.active_seconds)}</b><i style="height:${Math.max(5,x.active_seconds/max*190)}px"></i><small>${x.day.slice(5)}</small></div>`).join('')||'<div class="empty">没有历史数据。</div>';
   if($('statsTrend'))$('statsTrend').innerHTML=trendHtml;
   if($('trendChart'))$('trendChart').innerHTML=trendHtml;
+
+  const catListEl=$('statsCategoryList');
+  if(catListEl){
+    const catRows=(state.data?.apps||[]).filter(x=>x.seconds>0);
+    const maxCat=Math.max(...catRows.map(x=>x.seconds),1);
+    catListEl.innerHTML=catRows.length
+      ?catRows.map(x=>{
+          const meta=CAT[x.category]||[x.category,'#6ca6bf'];
+          return `<div class="app-row"><div><span>${esc(meta[0])}</span><b>${fmtSec(x.seconds)}</b></div><div class="bar"><i style="width:${(x.seconds/maxCat)*100}%;background:${meta[1]}"></i></div></div>`;
+        }).join('')
+      :'<div class="empty">当前时间范围暂无分类时长记录。</div>';
+  }
+  const sessListEl=$('statsSessionList');
+  if(sessListEl){
+    const sessRows=state.data?.sessions||[];
+    const reasonMap={idle:'空闲结束',shutdown:'关闭保存',recovered:'重启恢复',midnight_rollover:'零点跨天拆分'};
+    sessListEl.innerHTML=sessRows.length
+      ?sessRows.slice(0,12).map(x=>{
+          const cats=(x.categories||'').split(',').map(k=>CAT[k]?.[0]||k).filter(Boolean).join(' → ')||'专注工作';
+          const rLabel=x.ended_at?(reasonMap[x.ended_reason]||x.ended_reason||'已结束'):'进行中';
+          return `<div class="session"><b>${fmtSec(x.active_seconds)}</b><span>${esc((x.started_at||'').replace('T',' ').slice(5,16))} · ${esc(cats)} · ${esc(rLabel)}</span></div>`;
+        }).join('')
+      :'<div class="empty">当前时间范围暂无完整专注 Session。</div>';
+  }
 
   const range=state.range;
   const csv=$('csv'),xlsx=$('xlsx');
@@ -625,10 +669,12 @@ on('todoForm','submit',async e=>{
   getData(state.range);
 });
 on('nowBtn','click',()=>{
-  const track=$('track'),scrub=$('scrub');
+  const track=$('track'),scrub=$('scrub'),lbl=$('scrubLabel');
   if(!track||!scrub)return;
-  const p=(new Date().getHours()*60+new Date().getMinutes())/1440;
+  const now=new Date();
+  const p=(now.getHours()*60+now.getMinutes())/1440;
   scrub.style.left=(p*100)+'%';
+  if(lbl)lbl.textContent=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
 });
 on('zoomPlus','click',()=>{state.zoom=Math.min(2.5,state.zoom+.5);renderTimeline();if($('zoomLabel'))$('zoomLabel').textContent=state.zoom+'×';});
 on('zoomMinus','click',()=>{state.zoom=Math.max(1,state.zoom-.5);renderTimeline();if($('zoomLabel'))$('zoomLabel').textContent=state.zoom+'×';});
@@ -687,14 +733,23 @@ async function renderWeather(){
       $('weather').title=source==='cache'?'使用最近一次天气缓存':(x.source==='offline_fallback'?'离线季节微气候兜底':'实时天气');
     }
     if(iconEl){iconEl.src=WEATHER_ART[x.artKind||x.kind]||WEATHER_ART.clear;iconEl.style.display='';}
-    if(scene){scene.dataset.weather=x.kind||'clear';scene.classList.toggle('raining',x.kind==='rain');scene.classList.toggle('snowing',x.kind==='snow');}
-    document.body.dataset.weather=x.kind||'clear';
+    state.realWeatherKind=x.kind||'clear';
+    const sceneWeather=state.data?.world?.scene_weather;
+    const effWeather=(sceneWeather&&sceneWeather!=='clear')?sceneWeather:state.realWeatherKind;
+    if(scene){scene.dataset.realWeather=state.realWeatherKind;scene.dataset.weather=effWeather;scene.classList.toggle('raining',effWeather==='rain');scene.classList.toggle('snowing',effWeather==='snow');}
+    document.body.dataset.weather=effWeather;
   };
   if(!weatherEnabled){
     try{localStorage.removeItem('pelican.weather.v1');}catch(_e){}
     if($('weather')){$('weather').textContent='本地天气未启用';$('weather').title='未请求位置或天气服务';}
     if(iconEl)iconEl.style.display='none';
-    if(scene){delete scene.dataset.weather;scene.classList.remove('raining','snowing');}
+    state.realWeatherKind='';
+    const sceneWeather=state.data?.world?.scene_weather;
+    if(scene){
+      delete scene.dataset.realWeather;
+      if(sceneWeather&&sceneWeather!=='clear'){scene.dataset.weather=sceneWeather;scene.classList.toggle('raining',sceneWeather==='rain');scene.classList.toggle('snowing',sceneWeather==='snow');}
+      else{delete scene.dataset.weather;scene.classList.remove('raining','snowing');}
+    }
     delete document.body.dataset.weather;
     return;
   }

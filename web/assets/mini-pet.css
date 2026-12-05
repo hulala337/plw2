@@ -185,3 +185,10 @@ button { font: inherit; border: 0; cursor: pointer; }
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .mini-foot b { color: #fde047; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

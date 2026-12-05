@@ -6,11 +6,11 @@
     },
     {
       "path": "web/index.html",
-      "sha256": "4224ea21140d234fa0d0fb1865a08c5205d5cb6e70c25190939d7b7edf0558d5"
+      "sha256": "b6372f82119dc782cd1a9b2f981f6dcc91d28542c09066de496ecc8aa43207ef"
     },
     {
       "path": "web/assets/app.js",
-      "sha256": "1ba6615fe5cb997544c5efd3083b5af3a7ef1bc80896edffbd31f170394ae3fc"
+      "sha256": "bf8700593df7ac1dd4e9fc6b1fd3b5d863918cdf9f85f9723aeec21ff431a482"
     },
     {
       "path": "web/assets/style.css",
@@ -18,11 +18,11 @@
     },
     {
       "path": "web/assets/studio-atmosphere.js",
-      "sha256": "2e5f38bdbed563e3f6bc08a16cecadbdeb4e16b655beb34c7c5463d7248e2ae5"
+      "sha256": "3906d42f0da52e47f42a622e516f927bdbe7e65287d70983cf778fb942d193bf"
     },
     {
       "path": "web/assets/studio-atmosphere.css",
-      "sha256": "97d0902e3b8ef1ae1a23a246eea38b44f18247e0be01b83dee4c52c953cfe25e"
+      "sha256": "cda7b8327f83a8f99a16f5ed9b29acbb5a474bf2f600da7ed26a0fa80bae478a"
     },
     {
       "path": "web/assets/wechat_qr.png",
@@ -38,19 +38,19 @@
     },
     {
       "path": "web/assets/lite-app.js",
-      "sha256": "d521f83d15f2b97348f933395125185ac13b69c3fc16ffd3143f3a06149964a1"
+      "sha256": "9d1641449c5c166b4cc53d3936879026bcc0fef92e59f03ac2f856e8b2bdac64"
     },
     {
       "path": "web/assets/lite-style.css",
-      "sha256": "05ead08af958fd2d9c15fe6c4b3678d0f6202e69acd6ec184eeaa3e7cef2777d"
+      "sha256": "2df5aba18394d844003b4a4a1ce5c2ad5038bbf7ddb8c1d824f6f409745f2529"
     },
     {
       "path": "web/assets/mini-pet.js",
-      "sha256": "db5472bc09573d492fd42958e934b962d366cd27efbdb2e96271dd54f13d43ff"
+      "sha256": "b30f0065fe2ed62f12cc1e9f455c765d427cc4fc5694dd4ed5bda2925da9d4cb"
     },
     {
       "path": "web/assets/mini-pet.css",
-      "sha256": "0386d7c24797456c37f0934a9a97e238d496059af93a28f0f62fba3cf1b75f25"
+      "sha256": "c8538298af355c86fdbb7beffcc5d9ff26fafaeb2fdbdce36b9515ef3e6cc828"
     },
     {
       "path": "web/assets/scene-director.js",
@@ -62,7 +62,7 @@
     },
     {
       "path": "web/assets/scene-unified.css",
-      "sha256": "e9319c423595e49d74a8801b5c11bab6e3846d1fc1c6ccf93f7b6e0a72592a94"
+      "sha256": "9405be10747c1e887b703d3d57a933a0d9552420f815e6cf711827c2daa656cb"
     },
     {
       "path": "web/assets/art-system.css",

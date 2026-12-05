@@ -1026,6 +1026,13 @@ button { cursor: pointer; border: 0; }
 .set-health { margin-top: 8px; font-size: 9px; color: #94a3b8; }
 
 body.page-hidden * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
 @media (max-width: 760px) {
   .desk-monitor-rig { left: 41%; width: 52vw; bottom: 13%; }
   .pelican { left: 4%; width: 35vw; }
