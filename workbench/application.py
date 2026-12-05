@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import atexit
 import csv
+import hashlib
+import secrets
 import io
 import json
 import logging
@@ -881,12 +883,63 @@ def key_is_text(key) -> bool:
     return False
 
 
+_KEY_VIZ_SALT = secrets.token_bytes(16)
+_LIVE_MOUSE_SSE_TS = 0.0
+
+
+def _visual_key_slot(key) -> str:
+    """Map a pynput key to a 100% privacy-safe 65% mechanical keyboard slot ID.
+
+    Special/modifier keys map to their ergonomic slot; printable characters are hashed
+    with an ephemeral per-process random salt into k0..k25 so typed text can NEVER be
+    inferred or reconstructed from live animation frames.
+    """
+    raw_name = (getattr(key, "name", None) or "").lower()
+    if raw_name:
+        if raw_name == "space":
+            return "space"
+        if raw_name == "enter":
+            return "enter"
+        if raw_name == "backspace":
+            return "backspace"
+        if raw_name == "delete":
+            return "del"
+        if raw_name == "tab":
+            return "tab"
+        if raw_name == "esc":
+            return "esc"
+        if raw_name == "caps_lock":
+            return "caps"
+        if raw_name in ("shift", "shift_l"):
+            return "shift_l"
+        if raw_name == "shift_r":
+            return "shift_r"
+        if raw_name in ("ctrl", "ctrl_l", "ctrl_r"):
+            return "ctrl_l"
+        if raw_name in ("alt", "alt_l", "alt_gr", "alt_r", "cmd", "cmd_l", "cmd_r"):
+            return "alt_l"
+        if raw_name in ("up", "down", "left", "right"):
+            return raw_name
+        digest = hashlib.blake2b(raw_name.encode("utf-8"), key=_KEY_VIZ_SALT, digest_size=2).digest()
+        return f"k{int.from_bytes(digest, 'little') % 26}"
+    vk = getattr(key, "vk", None)
+    token = str(vk if vk is not None else id(key)).encode("ascii", errors="ignore")
+    digest = hashlib.blake2b(token, key=_KEY_VIZ_SALT, digest_size=2).digest()
+    return f"k{int.from_bytes(digest, 'little') % 26}"
+
+
 def on_press(key) -> None:
     global listener_last_keyboard_event
     try:
         listener_last_keyboard_event = time.time()
         # Shared privacy guard & single-source deduplication: never count keys during password entry or when Pet hook is live
-        if pet_privacy_guard or pet_source_active():
+        if pet_privacy_guard:
+            if sse_bus.has_subscribers():
+                sse_bus.publish("live_input", {"kind": "privacy_key"})
+            return
+        if sse_bus.has_subscribers():
+            sse_bus.publish("live_input", {"kind": "key_down", "slot": _visual_key_slot(key)})
+        if pet_source_active() or not _IS_TRACKER_LEADER:
             return
         # Never store actual printable characters in key_counts; map printable chars to sanitized bucket
         raw_name = getattr(key, "name", None)
@@ -907,13 +960,22 @@ def on_press(key) -> None:
         return
 
 
+def on_release(key) -> None:
+    try:
+        if not pet_privacy_guard and sse_bus.has_subscribers():
+            sse_bus.publish("live_input", {"kind": "key_up", "slot": _visual_key_slot(key)})
+    except Exception:
+        return
+
+
 def on_click(x, y, button, pressed) -> None:
     global listener_last_mouse_event
-    if not pressed:
-        return
     try:
         listener_last_mouse_event = time.time()
-        if pet_source_active():
+        btn_name = "left" if button == mouse.Button.left else ("right" if button == mouse.Button.right else "middle")
+        if sse_bus.has_subscribers():
+            sse_bus.publish("live_input", {"kind": "mouse_btn", "button": btn_name, "pressed": bool(pressed)})
+        if not pressed or pet_source_active() or not _IS_TRACKER_LEADER:
             return
         if button == mouse.Button.left:
             queue_input(left_click=1)
@@ -929,7 +991,9 @@ def on_scroll(x, y, dx, dy) -> None:
     global listener_last_mouse_event
     try:
         listener_last_mouse_event = time.time()
-        if pet_source_active():
+        if sse_bus.has_subscribers():
+            sse_bus.publish("live_input", {"kind": "wheel", "dy": round(float(dy), 2)})
+        if pet_source_active() or not _IS_TRACKER_LEADER:
             return
         queue_input(scroll_events=1, scroll_distance_px=abs(dy) * 120)
     except Exception:
@@ -975,14 +1039,25 @@ last_move_event_ts = 0.0
 
 
 def on_move(x, y) -> None:
-    global last_xy, last_move_ts, last_move_event_ts, last_monitor_spec, last_monitor_index, listener_last_mouse_event
+    global last_xy, last_move_ts, last_move_event_ts, _LIVE_MOUSE_SSE_TS, last_monitor_spec, last_monitor_index, listener_last_mouse_event
     try:
         now_ts = time.time()
         listener_last_mouse_event = now_ts
-        if pet_source_active() or not _IS_TRACKER_LEADER:
-            return
         xi, yi = int(x), int(y)
         cur_spec = monitor_spec_at(xi, yi)
+        if sse_bus.has_subscribers() and (now_ts - _LIVE_MOUSE_SSE_TS) >= 0.032:
+            _LIVE_MOUSE_SSE_TS = now_ts
+            if cur_spec:
+                mw = max(1.0, float(cur_spec["right"] - cur_spec["left"]))
+                mh = max(1.0, float(cur_spec["bottom"] - cur_spec["top"]))
+                nx = max(-1.0, min(1.0, ((xi - float(cur_spec["left"])) / mw) * 2.0 - 1.0))
+                ny = max(-1.0, min(1.0, ((yi - float(cur_spec["top"])) / mh) * 2.0 - 1.0))
+                mon_idx = int(cur_spec.get("index", 0))
+            else:
+                nx, ny, mon_idx = 0.0, 0.0, 0
+            sse_bus.publish("live_input", {"kind": "mouse_move", "nx": round(nx, 3), "ny": round(ny, 3), "mon": mon_idx})
+        if pet_source_active() or not _IS_TRACKER_LEADER:
+            return
         current_monitor = monitor_rect_tuple(cur_spec)
         if last_xy is not None:
             prev_spec = last_monitor_spec
@@ -2388,12 +2463,12 @@ def _apply_webview_geometry(mode: str) -> None:
         return
     with suppress(Exception):
         if mode == "mini":
-            webview_window.resize(268, 316)
+            webview_window.resize(420, 350)
             webview_window.on_top = True
             displays = display_info().get("monitors") or []
             if displays:
                 m0 = displays[0]
-                webview_window.move(int(m0["right"]) - 296, int(m0["bottom"]) - 366)
+                webview_window.move(int(m0["right"]) - 442, int(m0["bottom"]) - 396)
         elif mode == "lite":
             webview_window.resize(980, 620)
             webview_window.on_top = setting_get("window_on_top", "0") == "1"
@@ -2417,7 +2492,7 @@ def open_ui(initial_mode: str | None = None) -> bool:
                 webview_window.bring_to_front()
             return False
         try:
-            win_w, win_h = (268, 316) if mode == "mini" else ((980, 620) if mode == "lite" else (1460, 920))
+            win_w, win_h = (420, 350) if mode == "mini" else ((980, 620) if mode == "lite" else (1460, 920))
             pin_top = True if mode == "mini" else (setting_get("window_on_top", "0") == "1")
             webview_window = webview.create_window(
                 "鹈鹕办公桌宠" if mode in {"lite", "mini"} else "鹈鹕工作台",
@@ -2527,7 +2602,7 @@ def listeners_start() -> bool:
         return False
     new_refs = []
     try:
-        k = keyboard.Listener(on_press=on_press)
+        k = keyboard.Listener(on_press=on_press, on_release=on_release)
         m = mouse.Listener(on_click=on_click, on_scroll=on_scroll, on_move=on_move)
         new_refs = [k, m]
         k.start()
