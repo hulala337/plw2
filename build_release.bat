@@ -7,7 +7,7 @@ set "VENV=%ROOT%\.venv"
 set "PY=%VENV%\Scripts\python.exe"
 set "PIP=%VENV%\Scripts\pip.exe"
 set "DIST=%ROOT%\dist"
-set "BUILD=%ROOT%\build"
+set "BUILD=%ROOT%\build\pyinstaller"
 set "RELEASE=%ROOT%\release"
 set "SIGN_DIR=%USERPROFILE%\.pelican_workbench\signing"
 set "PRIVATE_KEY=%SIGN_DIR%\private.key"
@@ -62,7 +62,7 @@ echo [4/9] Python syntax check...
 call "%PY%" -m py_compile "%ROOT%\app.py" || goto :fail
 
 echo [5/9] Building one-file Windows EXE...
-call "%PY%" -m PyInstaller --noconfirm --clean "%ROOT%\PelicanWorkbench.spec" || goto :fail
+call "%PY%" -m PyInstaller --noconfirm --clean --workpath "%BUILD%" "%ROOT%\PelicanWorkbench.spec" || goto :fail
 if not exist "%DIST%\PelicanWorkbench.exe" (
   echo [ERROR] PyInstaller did not produce PelicanWorkbench.exe.
   goto :fail
@@ -113,8 +113,10 @@ echo ============================================================
 echo  BUILD SUCCESSFUL
 echo Installer: "%RELEASE%\PelicanWorkbench_Setup_%VERSION%.exe"
 echo ============================================================
-start "" explorer.exe "%RELEASE%"
-pause
+if /i not "%~1"=="--nopause" (
+  start "" explorer.exe "%RELEASE%"
+  pause
+)
 exit /b 0
 
 :fail
@@ -123,5 +125,5 @@ echo ============================================================
 echo  BUILD FAILED
 echo Check the error above before retrying.
 echo ============================================================
-pause
+if /i not "%~1"=="--nopause" pause
 exit /b 1

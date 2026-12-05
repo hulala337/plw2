@@ -10,6 +10,8 @@ __pycache__/
 .vsocde/
 build/smoke-*/
 build/PelicanWorkbench/
+build/PelicanLitePet/
+build/pyinstaller*/
 dist/
 release/
 desktop-pet/node_modules/

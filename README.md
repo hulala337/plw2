@@ -4,6 +4,15 @@
 
 Pelican Workbench 是 Windows 本地工作伴侣与桌面宠物联动工作台（支持 **完整工作台 `/` · 精简办公桌宠 `/lite` · 角落迷你桌宠 `/mini`** 一键三模切换）：真实记录工作行为统计，在**不保存任何实际输入内容**的前提下，把工作数据转化为 Timeline、Stats、一天多姿态 Replay、桌面显示器多屏轮播、和纸胶带标签贴纸、自然语言/周期定时提醒、番茄专注钟、出海捕鱼鱼篓与 Lv.1–24 成长图鉴。
 
+## 立即下载（GitHub Releases）
+
+前往 **[GitHub Releases 最新构建下载页](https://github.com/hulala337/plw2/releases/latest)** 直接下载开箱即用的 Windows 安装包或绿色免安装单文件版（每次仓库 `main` 或 `lite-desktop-pet` 代码更新时，GitHub Actions 会自动重新编译并同步覆盖最新安装包）：
+
+| 版本类型 | 安装包（支持桌面图标 / 开机自启 / 标准卸载） | 绿色免安装便携版（双击即用） | 适用场景 |
+|---|---|---|---|
+| **完整版（推荐）** | `PelicanWorkbench_Setup_<version>.exe` | `PelicanWorkbench_Portable_<version>.exe` | 含完整数据看板 + 精简办公桌宠 `/lite` + 角落悬浮宠 `/mini` 三模切换 |
+| **精简桌宠版** | `PelicanLitePet_Setup_<version>.exe` | `PelicanLitePet_Portable_<version>.exe` | 去掉多页看板，纯享办公环境桌宠、显示器数据轮播、贴纸墙与提醒互动 |
+
 ## 产品闭环
 
 ```

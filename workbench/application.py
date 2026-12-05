@@ -74,8 +74,8 @@ from workbench.progression import level_for_xp
 from workbench.sse import sse_bus
 from workbench.weather import resolve_visual_weather
 
-VERSION = (Path(__file__).resolve().parent.parent / "VERSION.txt").read_text(encoding="utf-8").strip()
-BASE = Path(__file__).resolve().parent.parent
+BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+VERSION = (BASE / "VERSION.txt").read_text(encoding="utf-8").strip()
 
 
 def _resolve_data_dir(base: Path) -> Path:
@@ -100,6 +100,24 @@ def _resolve_data_dir(base: Path) -> Path:
 DATA_DIR = _resolve_data_dir(BASE)
 DB_PATH = DATA_DIR / "pelican.db"
 WEB = BASE / "web"
+STARTUP_REG_NAME = "PelicanWorkbench"
+
+
+def _ensure_stdio_streams(data_dir: Path) -> None:
+    """Prevent NoneType stdout/stderr crashes in PyInstaller console=False GUI builds."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        stream = (data_dir / "pelican_runtime.log").open("a", encoding="utf-8", buffering=1)
+    except Exception:
+        stream = open(os.devnull, "w", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = stream
+    if sys.stderr is None:
+        sys.stderr = stream
+
+
+_ensure_stdio_streams(DATA_DIR)
 
 try:
     from security.runtime_verify import verify_release_integrity
@@ -362,11 +380,12 @@ def enforce_release_integrity() -> None:
         ok, reason = verify_release_integrity(BASE)
         if ok:
             return
-    try:
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(0, f"鹈鹕工作台启动被阻止。\n\n{reason}\n\n请从正版渠道重新安装。", "鹈鹕工作台 · 完整性保护", 0x10)
-    except Exception:
-        pass
+    if "--headless" not in sys.argv and "--self-test" not in sys.argv:
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(0, f"鹈鹕工作台启动被阻止。\n\n{reason}\n\n请从正版渠道重新安装。", "鹈鹕工作台 · 完整性保护", 0x10)
+        except Exception:
+            pass
     raise SystemExit(f"Pelican Workbench integrity check failed: {reason}")
 
 
@@ -2156,7 +2175,7 @@ def startup_enabled() -> bool:
         return False
     with suppress(Exception):
         key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_READ)
-        val, _ = winreg.QueryValueEx(key, "PelicanWorkbench")
+        val, _ = winreg.QueryValueEx(key, STARTUP_REG_NAME)
         winreg.CloseKey(key)
         return bool(val)
     return False
@@ -2175,10 +2194,10 @@ def set_startup(enabled: bool) -> bool:
         return False
     key = winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run")
     if enabled:
-        winreg.SetValueEx(key, "PelicanWorkbench", 0, winreg.REG_SZ, app_launch_command())
+        winreg.SetValueEx(key, STARTUP_REG_NAME, 0, winreg.REG_SZ, app_launch_command())
     else:
         with suppress(FileNotFoundError):
-            winreg.DeleteValue(key, "PelicanWorkbench")
+            winreg.DeleteValue(key, STARTUP_REG_NAME)
     winreg.CloseKey(key)
     return startup_enabled()
 
