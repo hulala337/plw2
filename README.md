@@ -1,4 +1,4 @@
-# Pelican Workbench V3.8.1
+# Pelican Workbench V3.8.2
 
 **鹈鹕工作台 · TF7Z-XY**
 

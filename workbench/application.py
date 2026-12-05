@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import atexit
 import csv
 import io
 import json
@@ -105,6 +106,32 @@ APP_INSTANCE_ID = "PelicanWorkbench"
 _SINGLE_INSTANCE_MUTEX = None
 _TRACKER_LEADER_MUTEX = None
 _IS_TRACKER_LEADER = True
+
+
+def _release_process_mutexes() -> None:
+    """Release leader/instance Win32 mutexes cleanly so peer instances take over immediately."""
+    global _TRACKER_LEADER_MUTEX, _SINGLE_INSTANCE_MUTEX, _IS_TRACKER_LEADER
+    if os.name == "nt":
+        with suppress(Exception):
+            import ctypes
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.ReleaseMutex.argtypes = [ctypes.c_void_p]
+            k32.CloseHandle.argtypes = [ctypes.c_void_p]
+            if _TRACKER_LEADER_MUTEX:
+                if _IS_TRACKER_LEADER:
+                    k32.ReleaseMutex(_TRACKER_LEADER_MUTEX)
+                k32.CloseHandle(_TRACKER_LEADER_MUTEX)
+                _TRACKER_LEADER_MUTEX = None
+            if _SINGLE_INSTANCE_MUTEX:
+                k32.CloseHandle(_SINGLE_INSTANCE_MUTEX)
+                _SINGLE_INSTANCE_MUTEX = None
+    _IS_TRACKER_LEADER = False
+    with suppress(Exception):
+        inst_file = DATA_DIR / f"instance_{APP_INSTANCE_ID}.json"
+        if inst_file.is_file():
+            info = json.loads(inst_file.read_text(encoding="utf-8"))
+            if int(info.get("pid") or 0) == os.getpid():
+                inst_file.unlink(missing_ok=True)
 
 
 def _acquire_single_instance_or_wakeup() -> None:
@@ -2429,6 +2456,11 @@ def start_tray() -> None:
 
     def quit_app(icon, item):
         STOP.set()
+        # Synchronously unhook WH_MOUSE_LL / WH_KEYBOARD_LL (<1ms) BEFORE UI/CLR/PyInstaller teardown
+        # so Windows win32k never stalls mouse movement via LowLevelHooksTimeout during process exit.
+        listeners_suspend_for_pet(join_timeout=0.5)
+        with suppress(Exception):
+            icon.visible = False
         with suppress(Exception):
             if webview_window:
                 webview_window.destroy()
@@ -2465,20 +2497,27 @@ def set_windows_dpi_awareness() -> None:
         ctypes.windll.user32.SetProcessDPIAware()
 
 
-def listeners_suspend_for_pet() -> None:
-    """Release redundant Python pynput hooks while PelicanPet is actively streaming input pulses."""
+def listeners_suspend_for_pet(join_timeout: float = 0.4) -> None:
+    """Synchronously stop & unhook WH_MOUSE_LL / WH_KEYBOARD_LL so Windows never stalls cursor input."""
     global listener_refs
     with listener_restart_lock:
-        if not listener_refs:
-            return
-        for listener in list(listener_refs):
-            with suppress(Exception):
-                listener.stop()
+        active = list(listener_refs)
         listener_refs = []
+    for listener in active:
+        with suppress(Exception):
+            listener.stop()
+    if join_timeout > 0 and active:
+        cur = threading.current_thread()
+        for listener in active:
+            if listener is not cur:
+                with suppress(Exception):
+                    listener.join(timeout=join_timeout)
 
 
 def listeners_start() -> bool:
     global listener_refs, listener_last_ok, listener_error
+    if STOP.is_set():
+        return False
     if pet_source_active() or not _IS_TRACKER_LEADER:
         listeners_suspend_for_pet()
         listener_last_ok = time.time()
@@ -2520,6 +2559,8 @@ def listeners_healthy() -> bool:
 def listener_watchdog() -> None:
     global listener_restart_count, listener_last_ok
     while not STOP.wait(5):
+        if STOP.is_set():
+            break
         if pet_source_active() or not _ensure_tracker_leader():
             if listener_refs:
                 listeners_suspend_for_pet()
@@ -2529,7 +2570,7 @@ def listener_watchdog() -> None:
             listener_last_ok = time.time()
             continue
         with listener_restart_lock:
-            if listeners_healthy():
+            if STOP.is_set() or listeners_healthy():
                 continue
             if listeners_start():
                 listener_restart_count += 1
@@ -3762,6 +3803,38 @@ def api_window_show(mode: str | None = None):
     return {"ok": True, "shown": True}
 
 
+def initiate_graceful_shutdown(tracker_thread: threading.Thread | None = None) -> None:
+    """Guarantee WH_MOUSE_LL unhook, final DB flush, and mutex release before Py_FinalizeEx."""
+    STOP.set()
+    listeners_suspend_for_pet(join_timeout=0.5)
+    with suppress(Exception):
+        flush_pending()
+    if tracker_thread is not None and tracker_thread.is_alive() and threading.current_thread() is not tracker_thread:
+        with suppress(Exception):
+            tracker_thread.join(timeout=0.8)
+    _release_process_mutexes()
+
+
+atexit.register(initiate_graceful_shutdown)
+
+
+@api.post("/api/app/quit")
+def api_app_quit():
+    def _do_quit():
+        time.sleep(0.05)
+        STOP.set()
+        listeners_suspend_for_pet(join_timeout=0.5)
+        with suppress(Exception):
+            if tray_icon:
+                tray_icon.visible = False
+                tray_icon.stop()
+        with suppress(Exception):
+            if webview_window:
+                webview_window.destroy()
+    threading.Thread(target=_do_quit, daemon=True, name="app-quit").start()
+    return {"ok": True, "quitting": True}
+
+
 def main() -> None:
     enforce_release_integrity()
     if "--self-test" in sys.argv:
@@ -3777,27 +3850,31 @@ def main() -> None:
         raise SystemExit("Pelican Workbench local server failed to start")
     if _ensure_tracker_leader():
         listeners_start()
-    threading.Thread(target=tracker, daemon=True, name="tracker").start()
+    tracker_thread = threading.Thread(target=tracker, daemon=True, name="tracker")
+    tracker_thread.start()
     threading.Thread(target=listener_watchdog, daemon=True, name="listener-watchdog").start()
 
-    if "--tray" in sys.argv:
-        start_tray()
-    elif os.name == "nt" and pystray:
-        tray_thread = threading.Thread(target=start_tray, daemon=True, name="tray")
-        tray_thread.start()
-        ui_owned_loop = open_ui()
-        if ui_owned_loop:
-            STOP.set()
+    try:
+        if "--tray" in sys.argv:
+            start_tray()
+        elif os.name == "nt" and pystray:
+            tray_thread = threading.Thread(target=start_tray, daemon=True, name="tray")
+            tray_thread.start()
+            ui_owned_loop = open_ui()
+            if ui_owned_loop:
+                STOP.set()
+            else:
+                while not STOP.wait(0.5):
+                    pass
         else:
-            while not STOP.wait(0.5):
-                pass
-    else:
-        ui_owned_loop = open_ui()
-        if ui_owned_loop:
-            STOP.set()
-        else:
-            while not STOP.wait(0.5):
-                pass
+            ui_owned_loop = open_ui()
+            if ui_owned_loop:
+                STOP.set()
+            else:
+                while not STOP.wait(0.5):
+                    pass
+    finally:
+        initiate_graceful_shutdown(tracker_thread)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
   "files": [
     {
       "path": "VERSION.txt",
-      "sha256": "8366b0a6a2bd18fbaf821765e4908b8408fbafe3ba962e7d6b32b8b9e0486254"
+      "sha256": "3b9bed4047695cc0287c12edc030717a78f663bc4eb8a337ede86792d380d7d7"
     },
     {
       "path": "web/index.html",
@@ -76,5 +76,5 @@
   "format": 1,
   "product": "Pelican Workbench",
   "publisher": "TF7Z-XY",
-  "version": "3.8.1"
+  "version": "3.8.2"
 }
