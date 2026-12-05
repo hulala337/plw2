@@ -101,6 +101,72 @@ DATA_DIR = _resolve_data_dir(BASE)
 DB_PATH = DATA_DIR / "pelican.db"
 WEB = BASE / "web"
 STARTUP_REG_NAME = "PelicanLitePet"
+APP_INSTANCE_ID = "PelicanLitePet"
+_SINGLE_INSTANCE_MUTEX = None
+_TRACKER_LEADER_MUTEX = None
+_IS_TRACKER_LEADER = True
+
+
+def _acquire_single_instance_or_wakeup() -> None:
+    """Ensure double-clicking the same app wakes the existing window instead of spawning duplicate processes."""
+    global _SINGLE_INSTANCE_MUTEX
+    if os.name != "nt" or "--self-test" in sys.argv:
+        return
+    with suppress(Exception):
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        handle = k32.CreateMutexW(None, 0, f"Local\\{APP_INSTANCE_ID}_SingleInstance_v1")
+        err = ctypes.get_last_error()
+        if handle and err == 183:  # ERROR_ALREADY_EXISTS
+            inst_file = DATA_DIR / f"instance_{APP_INSTANCE_ID}.json"
+            if inst_file.is_file():
+                info = json.loads(inst_file.read_text(encoding="utf-8"))
+                port = int(info.get("port") or 0)
+                if port > 0:
+                    import urllib.request
+                    req_mode = None
+                    if "--mini" in sys.argv:
+                        req_mode = "mini"
+                    elif "--lite" in sys.argv:
+                        req_mode = "lite"
+                    q = f"?mode={req_mode}" if req_mode else ""
+                    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/window/show{q}", data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+                    with suppress(Exception):
+                        urllib.request.urlopen(req, timeout=2.0).read()
+            raise SystemExit(0)
+        _SINGLE_INSTANCE_MUTEX = handle
+
+
+def _ensure_tracker_leader() -> bool:
+    """Elect exactly one input/DB tracker leader when Full and Lite editions run side-by-side."""
+    global _TRACKER_LEADER_MUTEX, _IS_TRACKER_LEADER
+    if os.name != "nt" or "--self-test" in sys.argv:
+        _IS_TRACKER_LEADER = True
+        return True
+    try:
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        if _TRACKER_LEADER_MUTEX is None:
+            k32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+            k32.CreateMutexW.restype = ctypes.c_void_p
+            _TRACKER_LEADER_MUTEX = k32.CreateMutexW(None, 0, "Local\\PelicanWorkbench_TrackerLeader_v1")
+            _IS_TRACKER_LEADER = False
+        if _IS_TRACKER_LEADER:
+            return True
+        if _TRACKER_LEADER_MUTEX:
+            k32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+            k32.WaitForSingleObject.restype = ctypes.c_uint32
+            res = k32.WaitForSingleObject(_TRACKER_LEADER_MUTEX, 0)
+            if res in (0x00000000, 0x00000080):  # WAIT_OBJECT_0 or WAIT_ABANDONED
+                _IS_TRACKER_LEADER = True
+                return True
+        _IS_TRACKER_LEADER = False
+        return False
+    except Exception:
+        _IS_TRACKER_LEADER = True
+        return True
 
 
 def _ensure_stdio_streams(data_dir: Path) -> None:
@@ -657,7 +723,7 @@ def mark_event() -> None:
         state["event_seq"] += 1
 
 
-def queue_input(**kwargs) -> None:
+def queue_input(*, count_event: bool = True, **kwargs) -> None:
     """Fast, exception-safe input hook path. SQLite is flushed by tracker()."""
     global last_input_ts, last_key_press_ts, last_mouse_activity_ts, casual_scroll_streak
     now = time.time()
@@ -671,8 +737,9 @@ def queue_input(**kwargs) -> None:
             casual_scroll_streak += int(kwargs.get("scroll_events", 0)) + (
                 1 if (kwargs.get("left_click") or kwargs.get("right_click")) else 0
             )
-    with LOCK:
-        state["event_seq"] += 1
+    if count_event:
+        with LOCK:
+            state["event_seq"] += 1
     with pending_lock:
         key_name = kwargs.pop("key_name", None)
         if key_name:
@@ -680,7 +747,8 @@ def queue_input(**kwargs) -> None:
         for key, value in kwargs.items():
             if key in pending and value:
                 pending[key] += value
-        pending["activity_events"] += 1
+        if count_event:
+            pending["activity_events"] += 1
 
 
 def flush_pending() -> None:
@@ -876,12 +944,15 @@ def monitor_at(x: int, y: int) -> tuple[int, int, int, int] | None:
     return monitor_rect_tuple(monitor_spec_at(x, y))
 
 
+last_move_event_ts = 0.0
+
+
 def on_move(x, y) -> None:
-    global last_xy, last_move_ts, last_monitor_spec, last_monitor_index, listener_last_mouse_event
+    global last_xy, last_move_ts, last_move_event_ts, last_monitor_spec, last_monitor_index, listener_last_mouse_event
     try:
         now_ts = time.time()
         listener_last_mouse_event = now_ts
-        if pet_source_active():
+        if pet_source_active() or not _IS_TRACKER_LEADER:
             return
         xi, yi = int(x), int(y)
         cur_spec = monitor_spec_at(xi, yi)
@@ -907,7 +978,10 @@ def on_move(x, y) -> None:
             if switched > 0:
                 payload["monitor_switches"] = switched
             if payload:
-                queue_input(**payload)
+                count_evt = switched > 0 or (now_ts - last_move_event_ts) >= 0.35
+                if count_evt:
+                    last_move_event_ts = now_ts
+                queue_input(count_event=count_evt, **payload)
         last_xy = (xi, yi)
         last_move_ts = now_ts
         last_monitor_spec = cur_spec
@@ -1511,9 +1585,26 @@ def tracker() -> None:
     categories: list[str] = []
     local_reset_seq = tracker_reset_seq
 
+    was_leader = False
     while not STOP.is_set():
         now = time.time()
         dt = min(now - prev, 5.0)
+        if not _ensure_tracker_leader():
+            if listener_refs:
+                listeners_suspend_for_pet()
+            was_leader = False
+            _bump_mutation_seq()
+            if now - last_sse_push >= 2.0:
+                last_sse_push = now
+                with suppress(Exception):
+                    sse_bus.publish("pulse", {"active": False, "follower_synced": True})
+            prev = now
+            STOP.wait(TRACK_INTERVAL)
+            continue
+        if not was_leader:
+            was_leader = True
+            if not pet_source_active() and not listeners_healthy() and "--self-test" not in sys.argv:
+                listeners_start()
         with suppress(Exception):
             _handle_pomodoro_tick()
         with suppress(Exception):
@@ -2227,11 +2318,11 @@ def run_server() -> int:
         sock.bind(("127.0.0.1", 0))
     PORT = sock.getsockname()[1]
     sock.close()
+    port_payload = json.dumps({"port": PORT, "url": f"http://127.0.0.1:{PORT}", "pid": os.getpid(), "app": APP_INSTANCE_ID})
     with suppress(Exception):
-        (DATA_DIR / "workbench_port.json").write_text(
-            json.dumps({"port": PORT, "url": f"http://127.0.0.1:{PORT}"}),
-            encoding="utf-8",
-        )
+        (DATA_DIR / "workbench_port.json").write_text(port_payload, encoding="utf-8")
+    with suppress(Exception):
+        (DATA_DIR / f"instance_{APP_INSTANCE_ID}.json").write_text(port_payload, encoding="utf-8")
     threading.Thread(
         target=uvicorn.run,
         kwargs={"app": api, "host": "127.0.0.1", "port": PORT, "log_level": "warning"},
@@ -2322,6 +2413,7 @@ def open_ui(initial_mode: str | None = None) -> bool:
             webview.start(gui="edgechromium", debug=False)
             return True
         except Exception:
+            logger.exception("pywebview native window failed to start; falling back to system browser")
             with suppress(Exception):
                 webbrowser.open(url)
             return False
@@ -2386,7 +2478,7 @@ def listeners_suspend_for_pet() -> None:
 
 def listeners_start() -> bool:
     global listener_refs, listener_last_ok, listener_error
-    if pet_source_active():
+    if pet_source_active() or not _IS_TRACKER_LEADER:
         listeners_suspend_for_pet()
         listener_last_ok = time.time()
         listener_error = ""
@@ -2416,7 +2508,7 @@ def listeners_start() -> bool:
 
 
 def listeners_healthy() -> bool:
-    if pet_source_active():
+    if pet_source_active() or not _IS_TRACKER_LEADER:
         return True
     return len(listener_refs) == 2 and all(
         bool(getattr(listener, "is_alive", lambda: False)())
@@ -2427,7 +2519,7 @@ def listeners_healthy() -> bool:
 def listener_watchdog() -> None:
     global listener_restart_count, listener_last_ok
     while not STOP.wait(5):
-        if pet_source_active():
+        if pet_source_active() or not _ensure_tracker_leader():
             if listener_refs:
                 listeners_suspend_for_pet()
             listener_last_ok = time.time()
@@ -2494,6 +2586,7 @@ def api_display_info():
 @api.get("/api/health")
 def api_health():
     pet_live = pet_source_active()
+    follower_mode = not _IS_TRACKER_LEADER
     listener_ok = listeners_healthy()
     tracker_ok = any(t.name in {"tracker", "self-test-tracker"} and t.is_alive() for t in threading.enumerate())
     db_ok = False
@@ -2507,8 +2600,8 @@ def api_health():
         db_error = str(exc)
     web_ok = WEB.is_dir() and (WEB / "index.html").is_file()
     checks = {
-        "keyboard_listener": pet_live or bool(listener_refs and len(listener_refs) >= 1 and listener_refs[0].is_alive()),
-        "mouse_listener": pet_live or bool(listener_refs and len(listener_refs) >= 2 and listener_refs[1].is_alive()),
+        "keyboard_listener": pet_live or follower_mode or bool(listener_refs and len(listener_refs) >= 1 and listener_refs[0].is_alive()),
+        "mouse_listener": pet_live or follower_mode or bool(listener_refs and len(listener_refs) >= 2 and listener_refs[1].is_alive()),
         "tracker": tracker_ok,
         "database": db_ok,
         "web": web_ok,
@@ -2517,7 +2610,8 @@ def api_health():
     return {
         "status": "ok" if all(checks.values()) else "degraded",
         "listeners": listener_ok,
-        "input_source": "pelican_pet" if pet_live else "pynput",
+        "tracker_role": "follower_synced" if follower_mode else "leader",
+        "input_source": "pelican_pet" if pet_live else ("leader_sqlite_sync" if follower_mode else "pynput"),
         "pynput_suspended_for_pet": pet_live and len(listener_refs) == 0,
         "privacy_guard_active": bool(pet_privacy_guard),
         **checks,
@@ -3647,10 +3741,31 @@ def api_window_mode(item: WindowModeIn):
     return {"ok": True, "mode": mode, "url": url_path}
 
 
+@api.post("/api/window/show")
+def api_window_show(mode: str | None = None):
+    target_mode = mode.strip().lower() if isinstance(mode, str) and mode.strip() else None
+    if target_mode and target_mode not in {"workbench", "lite", "mini"}:
+        target_mode = None
+    if webview_window is not None:
+        with suppress(Exception):
+            if target_mode:
+                setting_set("ui_mode", target_mode)
+                path = "/mini" if target_mode == "mini" else "/"
+                webview_window.load_url(f"http://127.0.0.1:{PORT}{path}")
+                _apply_webview_geometry(target_mode)
+            webview_window.show()
+            webview_window.restore()
+            webview_window.bring_to_front()
+        return {"ok": True, "shown": True}
+    threading.Thread(target=open_ui, args=(target_mode,), daemon=True, name="ui-reopen").start()
+    return {"ok": True, "shown": True}
+
+
 def main() -> None:
     enforce_release_integrity()
     if "--self-test" in sys.argv:
         raise SystemExit(self_test())
+    _acquire_single_instance_or_wakeup()
     init_db()
     seed_progression_catalog()
     recover_stale_sessions()
@@ -3659,8 +3774,8 @@ def main() -> None:
     run_server()
     if not wait_for_server():
         raise SystemExit("Pelican Workbench local server failed to start")
-    if not listeners_start():
-        pass
+    if _ensure_tracker_leader():
+        listeners_start()
     threading.Thread(target=tracker, daemon=True, name="tracker").start()
     threading.Thread(target=listener_watchdog, daemon=True, name="listener-watchdog").start()
 
