@@ -4,6 +4,10 @@
 
 本分支（`lite-desktop-pet`）是 Pelican Workbench 的**纯净精简桌宠分支**：移除了传统多页主看板，将全部工作状态感知、数据可视化、Lv.1–24 成长图鉴、标签贴纸与定时提醒**完整融入桌宠小鹈鹕的沉浸式办公环境中**。
 
+## 立即下载（GitHub Releases）
+
+前往 **[GitHub Releases 最新构建下载页](https://github.com/hulala337/plw2/releases/latest)** 直接下载本精简桌宠版安装包 `PelicanLitePet_Setup_<version>.exe` 或免安装便携版 `PelicanLitePet_Portable_<version>.exe`（每次仓库代码更新时 GitHub Actions 自动重打包同步更新）。
+
 ---
 
 ## 四大核心特性

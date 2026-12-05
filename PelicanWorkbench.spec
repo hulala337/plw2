@@ -29,6 +29,8 @@ hiddenimports = [
 ]
 hiddenimports += collect_submodules('webview')
 hiddenimports += collect_submodules('workbench')
+hiddenimports += collect_submodules('pynput')
+hiddenimports += collect_submodules('security')
 
 webview_datas = collect_data_files('webview')
 
@@ -70,7 +72,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='PelicanWorkbench',
+    name='PelicanLitePet',
     icon=str(ROOT / 'web' / 'assets' / 'app_icon.ico'),
     debug=False,
     bootloader_ignore_signals=False,

@@ -1,18 +1,18 @@
-#define MyAppName "鹈鹕工作台"
+#define MyAppName "鹈鹕办公桌宠"
 #ifndef MyAppVersion
-#define MyAppVersion "3.6.0"
+#define MyAppVersion "3.8.0"
 #endif
 #define MyAppPublisher "TF7Z-XY"
-#define MyAppExeName "PelicanWorkbench.exe"
+#define MyAppExeName "PelicanLitePet.exe"
 [Setup]
-AppId={{B6D1C8B4-0C1C-4A43-A3AD-5F5CB35D7B21}
+AppId={{D8E4A2C7-3B91-4E56-9F12-8A4C6E7B9D34}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\PelicanWorkbench
+DefaultDirName={autopf}\PelicanLitePet
 DefaultGroupName={#MyAppName}
 OutputDir=..\release
-OutputBaseFilename=PelicanWorkbench_Setup_{#MyAppVersion}
+OutputBaseFilename=PelicanLitePet_Setup_{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -22,7 +22,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 [Files]
-Source: "..\dist\PelicanWorkbench.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\PelicanLitePet.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\desktop-pet\src-tauri\target\release\PelicanPet.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\desktop-pet\src-tauri\target\release\KuroCat.exe"; DestDir: "{app}"; DestName: "PelicanPet.exe"; Flags: ignoreversion skipifsourcedoesntexist
 [Icons]
@@ -32,6 +32,6 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "快捷方式："
 Name: "startup"; Description: "登录 Windows 后自动启动到系统托盘"; GroupDescription: "启动："
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "PelicanWorkbench"; ValueData: """{app}\{#MyAppExeName}"" --tray"; Tasks: startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "PelicanLitePet"; ValueData: """{app}\{#MyAppExeName}"" --tray"; Tasks: startup
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "启动鹈鹕工作台"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "启动鹈鹕办公桌宠"; Flags: nowait postinstall skipifsilent

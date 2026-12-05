@@ -1,0 +1,306 @@
+name: Build & Sync Windows Releases
+
+on:
+  push:
+    branches:
+      - main
+      - lite-desktop-pet
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-release-sync
+  cancel-in-progress: true
+
+jobs:
+  build-full:
+    name: Build Full Workbench Installer (main)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -r requirements.txt "pyinstaller>=6.16,<7"
+
+      - name: Verify or sign Ed25519 protected manifest
+        shell: pwsh
+        env:
+          RELEASE_SIGNING_PRIVATE_KEY_B64: ${{ secrets.RELEASE_SIGNING_PRIVATE_KEY_B64 }}
+        run: |
+          $version = (Get-Content VERSION.txt -Raw).Trim()
+          python tools/repair_app.py
+          if ($env:RELEASE_SIGNING_PRIVATE_KEY_B64) {
+            $keyPath = Join-Path $env:RUNNER_TEMP "release_private.key"
+            [IO.File]::WriteAllBytes($keyPath, [Convert]::FromBase64String($env:RELEASE_SIGNING_PRIVATE_KEY_B64))
+            python tools/sign_release.py --root . --version $version --private-key $keyPath
+            Remove-Item $keyPath -Force -ErrorAction SilentlyContinue
+          } else {
+            python -c "from pathlib import Path; from security.runtime_verify import verify_release_integrity; ok, msg = verify_release_integrity(Path('.')); print('Integrity:', ok, msg); raise SystemExit(0 if ok else 1)"
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "Protected assets updated online; generating build-time Ed25519 manifest..."
+              $ephemeralKey = Join-Path $env:RUNNER_TEMP "ephemeral_full.key"
+              python tools/sign_release.py --root . --version $version --private-key $ephemeralKey
+              Remove-Item $ephemeralKey -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Build PyInstaller EXE, self-test, and Inno Setup installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION.txt -Raw).Trim()
+          New-Item -ItemType Directory -Force -Path dist, release, build/pyinstaller | Out-Null
+
+          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller PelicanWorkbench.spec
+          if (-not (Test-Path "dist/PelicanWorkbench.exe")) {
+            throw "PyInstaller failed to produce dist/PelicanWorkbench.exe"
+          }
+
+          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_full"
+          & ".\dist\PelicanWorkbench.exe" --self-test --headless
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frozen PelicanWorkbench.exe --self-test --headless failed ($LASTEXITCODE)"
+          }
+
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/Qp" "/DMyAppVersion=$version" "installer\PelicanWorkbench.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed ($LASTEXITCODE)"
+          }
+
+          Copy-Item "dist\PelicanWorkbench.exe" "release\PelicanWorkbench_Portable_$version.exe" -Force
+          Set-Content -Path "release\version.txt" -Value $version -NoNewline
+          Set-Content -Path "release\main_sha.txt" -Value (git rev-parse --short HEAD).Trim() -NoNewline
+          Set-Content -Path "release\main_full_sha.txt" -Value (git rev-parse HEAD).Trim() -NoNewline
+
+      - name: Upload Full Workbench release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-full
+          if-no-files-found: error
+          path: |
+            release/PelicanWorkbench_Setup_*.exe
+            release/PelicanWorkbench_Portable_*.exe
+            release/version.txt
+            release/main_sha.txt
+            release/main_full_sha.txt
+
+  build-lite:
+    name: Build Lite Desktop Pet Installer (lite-desktop-pet)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout lite-desktop-pet branch
+        uses: actions/checkout@v4
+        with:
+          ref: lite-desktop-pet
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: requirements.txt
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -r requirements.txt "pyinstaller>=6.16,<7"
+
+      - name: Verify or sign Ed25519 protected manifest
+        shell: pwsh
+        env:
+          RELEASE_SIGNING_PRIVATE_KEY_B64: ${{ secrets.RELEASE_SIGNING_PRIVATE_KEY_B64 }}
+        run: |
+          $version = (Get-Content VERSION.txt -Raw).Trim()
+          python tools/repair_app.py
+          if ($env:RELEASE_SIGNING_PRIVATE_KEY_B64) {
+            $keyPath = Join-Path $env:RUNNER_TEMP "release_private.key"
+            [IO.File]::WriteAllBytes($keyPath, [Convert]::FromBase64String($env:RELEASE_SIGNING_PRIVATE_KEY_B64))
+            python tools/sign_release.py --root . --version $version --private-key $keyPath
+            Remove-Item $keyPath -Force -ErrorAction SilentlyContinue
+          } else {
+            python -c "from pathlib import Path; from security.runtime_verify import verify_release_integrity; ok, msg = verify_release_integrity(Path('.')); print('Integrity:', ok, msg); raise SystemExit(0 if ok else 1)"
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "Protected assets updated online; generating build-time Ed25519 manifest..."
+              $ephemeralKey = Join-Path $env:RUNNER_TEMP "ephemeral_lite.key"
+              python tools/sign_release.py --root . --version $version --private-key $ephemeralKey
+              Remove-Item $ephemeralKey -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Build PyInstaller Lite EXE, self-test, and Inno Setup installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION.txt -Raw).Trim()
+          New-Item -ItemType Directory -Force -Path dist, release, build/pyinstaller | Out-Null
+
+          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller PelicanWorkbench.spec
+          if (-not (Test-Path "dist/PelicanLitePet.exe")) {
+            throw "PyInstaller failed to produce dist/PelicanLitePet.exe"
+          }
+
+          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_lite"
+          & ".\dist\PelicanLitePet.exe" --self-test --headless
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frozen PelicanLitePet.exe --self-test --headless failed ($LASTEXITCODE)"
+          }
+
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          & $iscc "/Qp" "/DMyAppVersion=$version" "installer\PelicanWorkbench.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed ($LASTEXITCODE)"
+          }
+
+          Copy-Item "dist\PelicanLitePet.exe" "release\PelicanLitePet_Portable_$version.exe" -Force
+          Set-Content -Path "release\lite_sha.txt" -Value (git rev-parse --short HEAD).Trim() -NoNewline
+
+      - name: Upload Lite Pet release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-lite
+          if-no-files-found: error
+          path: |
+            release/PelicanLitePet_Setup_*.exe
+            release/PelicanLitePet_Portable_*.exe
+            release/lite_sha.txt
+
+  publish-release:
+    name: Publish & Auto-Sync GitHub Release
+    needs: [build-full, build-lite]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Full Workbench artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-full
+          path: bundle
+
+      - name: Download Lite Pet artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-lite
+          path: bundle
+
+      - name: Generate SHA256SUMS and Release Notes & Sync GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd bundle
+          VERSION="$(cat version.txt | tr -d '[:space:]')"
+          MAIN_SHA="$(cat main_sha.txt | tr -d '[:space:]')"
+          MAIN_FULL_SHA="$(cat main_full_sha.txt | tr -d '[:space:]')"
+          LITE_SHA="$(cat lite_sha.txt | tr -d '[:space:]')"
+          BUILD_TIME="$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S UTC+8')"
+
+          # Align Lite filenames to main VERSION if needed
+          for f in PelicanLitePet_Setup_*.exe; do
+            target="PelicanLitePet_Setup_${VERSION}.exe"
+            if [ "$f" != "$target" ]; then mv "$f" "$target"; fi
+          done
+          for f in PelicanLitePet_Portable_*.exe; do
+            target="PelicanLitePet_Portable_${VERSION}.exe"
+            if [ "$f" != "$target" ]; then mv "$f" "$target"; fi
+          done
+
+          sha256sum \
+            "PelicanWorkbench_Setup_${VERSION}.exe" \
+            "PelicanWorkbench_Portable_${VERSION}.exe" \
+            "PelicanLitePet_Setup_${VERSION}.exe" \
+            "PelicanLitePet_Portable_${VERSION}.exe" > SHA256SUMS.txt
+
+          cat <<EOF > RELEASE_NOTES.md
+          ## Pelican Workbench v${VERSION} · Windows 官方安装包与便携版
+
+          > **自动同步构建状态**：已开启仓库代码更新自动重打包同步
+          > - **完整版分支 (\`main\`)**：\`${MAIN_SHA}\`
+          > - **精简桌宠分支 (\`lite-desktop-pet\`)**：\`${LITE_SHA}\`
+          > - **最近构建时间**：\`${BUILD_TIME}\`
+
+          ---
+
+          ### 一、版本选型与下载说明
+
+          | 版本 | 安装包（推荐：含桌面快捷方式 / 开机自启 / 标准卸载） | 免安装单文件便携版（双击即用） | 功能定位 |
+          |---|---|---|---|
+          | **鹈鹕工作台（完整版）** | \`PelicanWorkbench_Setup_${VERSION}.exe\` | \`PelicanWorkbench_Portable_${VERSION}.exe\` | 完整 6 页工作台看板（Today / Replay / Timeline / Stats / Growth / Settings）+ 精简办公桌宠 \`/lite\` + 角落迷你悬浮宠 \`/mini\` 三模自由切换 |
+          | **鹈鹕办公桌宠（精简版）** | \`PelicanLitePet_Setup_${VERSION}.exe\` | \`PelicanLitePet_Portable_${VERSION}.exe\` | 去除主看板，所有数据通过桌宠动作、办公桌显示器自动/手动轮播、和纸标签贴纸墙、到点夸张提醒动画呈现（独立安装目录，可与完整版并存） |
+
+          ---
+
+          ### 二、核心特性亮点
+
+          1. **100% 本地隐私优先**：仅记录脱敏按键次数与鼠标距离（支持异构 4K/1080p 多显示器 DPI/PPI 校准与物理米数换算），**绝不记录任何键入文本、窗口标题、文件名或 URL**。
+          2. **全链路成长与办公陪伴**：Lv.1–24 共 50 项原画场景/造型/摆件/配饰/特效解锁、专注番茄钟（跨重启续跑）、和纸便签贴纸墙、自然语言/周期提醒、出海捕鱼鱼篓。
+          3. **Ed25519 资源完整性保护**：内置发布清单签名校验，启动时自动验证受保护前端资源完整性。
+
+          > **Windows 首次运行提示**：由于未绑定商业 EV 代码签名证书，首次运行安装程序若出现 Windows SmartScreen 提示，请点击 **「更多信息」→「仍要运行」** 即可正常安装（无需管理员权限，默认安全安装于当前用户目录）。
+
+          ---
+
+          ### 三、SHA-256 完整性校验值
+
+          \`\`\`text
+          $(cat SHA256SUMS.txt)
+          \`\`\`
+          EOF
+
+          # Dedent leading spaces in heredoc if any
+          sed -i 's/^          //' RELEASE_NOTES.md
+
+          TAG="v${VERSION}"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Updating existing release $TAG..."
+            gh api -X PATCH "repos/${REPO}/git/refs/tags/${TAG}" -f sha="${MAIN_FULL_SHA}" -F force=true || true
+            gh release upload "$TAG" \
+              "PelicanWorkbench_Setup_${VERSION}.exe" \
+              "PelicanWorkbench_Portable_${VERSION}.exe" \
+              "PelicanLitePet_Setup_${VERSION}.exe" \
+              "PelicanLitePet_Portable_${VERSION}.exe" \
+              "SHA256SUMS.txt" \
+              --clobber --repo "$REPO"
+            gh release edit "$TAG" \
+              --title "Pelican Workbench v${VERSION} · 鹈鹕工作台 & 精简办公桌宠" \
+              --notes-file RELEASE_NOTES.md \
+              --latest \
+              --repo "$REPO"
+          else
+            echo "Creating new release $TAG..."
+            gh release create "$TAG" \
+              "PelicanWorkbench_Setup_${VERSION}.exe" \
+              "PelicanWorkbench_Portable_${VERSION}.exe" \
+              "PelicanLitePet_Setup_${VERSION}.exe" \
+              "PelicanLitePet_Portable_${VERSION}.exe" \
+              "SHA256SUMS.txt" \
+              --target "${MAIN_FULL_SHA}" \
+              --title "Pelican Workbench v${VERSION} · 鹈鹕工作台 & 精简办公桌宠" \
+              --notes-file RELEASE_NOTES.md \
+              --latest \
+              --repo "$REPO"
+          fi

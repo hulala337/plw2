@@ -7,7 +7,7 @@ set "VENV=%ROOT%\.venv"
 set "PY=%VENV%\Scripts\python.exe"
 set "PIP=%VENV%\Scripts\pip.exe"
 set "DIST=%ROOT%\dist"
-set "BUILD=%ROOT%\build"
+set "BUILD=%ROOT%\build\pyinstaller"
 set "RELEASE=%ROOT%\release"
 set "SIGN_DIR=%USERPROFILE%\.pelican_workbench\signing"
 set "PRIVATE_KEY=%SIGN_DIR%\private.key"
@@ -40,9 +40,8 @@ call "%PY%" -m pip install --upgrade pip setuptools wheel || goto :fail
 call "%PIP%" install -r "%ROOT%\requirements.txt" || goto :fail
 call "%PIP%" install --upgrade "pyinstaller>=6.16,<7" || goto :fail
 
-echo [2/9] Applying verified source repairs and visual polish...
+echo [2/9] Verifying application contract...
 call "%PY%" "%ROOT%\tools\repair_app.py" || goto :fail
-call "%PY%" "%ROOT%\tools\visual_polish.py" || goto :fail
 
 if not exist "%SIGN_DIR%" mkdir "%SIGN_DIR%"
 if not exist "%PRIVATE_KEY%" (
@@ -62,19 +61,19 @@ echo [4/9] Python syntax check...
 call "%PY%" -m py_compile "%ROOT%\app.py" || goto :fail
 
 echo [5/9] Building one-file Windows EXE...
-call "%PY%" -m PyInstaller --noconfirm --clean "%ROOT%\PelicanWorkbench.spec" || goto :fail
-if not exist "%DIST%\PelicanWorkbench.exe" (
-  echo [ERROR] PyInstaller did not produce PelicanWorkbench.exe.
+call "%PY%" -m PyInstaller --noconfirm --clean --workpath "%BUILD%" "%ROOT%\PelicanWorkbench.spec" || goto :fail
+if not exist "%DIST%\PelicanLitePet.exe" (
+  echo [ERROR] PyInstaller did not produce PelicanLitePet.exe.
   goto :fail
 )
 
 echo [6/9] Running packaged self-test...
-"%DIST%\PelicanWorkbench.exe" --self-test
+"%DIST%\PelicanLitePet.exe" --self-test
 if errorlevel 1 (
   echo [ERROR] Packaged EXE self-test failed.
   goto :fail
 )
-if not exist "%DIST%\PelicanWorkbench.exe" (
+if not exist "%DIST%\PelicanLitePet.exe" (
   echo [ERROR] Packaged executable disappeared after self-test.
   goto :fail
 )
@@ -82,7 +81,7 @@ if not exist "%DIST%\PelicanWorkbench.exe" (
 echo [7/9] Optional Authenticode signing...
 if not defined SIGNTOOL for /f "delims=" %%I in ('where signtool.exe 2^>nul') do if not defined SIGNTOOL set "SIGNTOOL=%%I"
 if defined SIGNTOOL if defined PFX_PATH if defined PFX_PASSWORD (
-  if defined TIMESTAMP_URL ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" /tr "%TIMESTAMP_URL%" /td SHA256 "%DIST%\PelicanWorkbench.exe" || goto :fail) else ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" "%DIST%\PelicanWorkbench.exe" || goto :fail)
+  if defined TIMESTAMP_URL ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" /tr "%TIMESTAMP_URL%" /td SHA256 "%DIST%\PelicanLitePet.exe" || goto :fail) else ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" "%DIST%\PelicanLitePet.exe" || goto :fail)
 ) else echo [INFO] No Authenticode certificate configured.
 
 echo [8/9] Compiling Inno Setup installer...
@@ -91,30 +90,30 @@ if not defined ISCC if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%P
 if not defined ISCC if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if not defined ISCC (echo [ERROR] Inno Setup 6 was not found.& goto :fail)
 call "%ISCC%" /Qp /DMyAppVersion=%VERSION% "%ROOT%\installer\PelicanWorkbench.iss" || goto :fail
-if not exist "%RELEASE%\PelicanWorkbench_Setup_%VERSION%.exe" (echo [ERROR] Installer was not created.& goto :fail)
+if not exist "%RELEASE%\PelicanLitePet_Setup_%VERSION%.exe" (echo [ERROR] Installer was not created.& goto :fail)
 
 echo [9/9] Finalizing release metadata...
 if defined SIGNTOOL if defined PFX_PATH if defined PFX_PASSWORD (
-  if defined TIMESTAMP_URL ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" /tr "%TIMESTAMP_URL%" /td SHA256 "%RELEASE%\PelicanWorkbench_Setup_%VERSION%.exe" || goto :fail) else ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" "%RELEASE%\PelicanWorkbench_Setup_%VERSION%.exe" || goto :fail)
+  if defined TIMESTAMP_URL ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" /tr "%TIMESTAMP_URL%" /td SHA256 "%RELEASE%\PelicanLitePet_Setup_%VERSION%.exe" || goto :fail) else ("%SIGNTOOL%" sign /fd SHA256 /f "%PFX_PATH%" /p "%PFX_PASSWORD%" "%RELEASE%\PelicanLitePet_Setup_%VERSION%.exe" || goto :fail)
 )
 
-certutil -hashfile "%DIST%\PelicanWorkbench.exe" SHA256 > "%RELEASE%\PelicanWorkbench.exe.sha256.txt" 2>nul
-certutil -hashfile "%RELEASE%\PelicanWorkbench_Setup_%VERSION%.exe" SHA256 > "%RELEASE%\PelicanWorkbench_Setup_%VERSION%.exe.sha256.txt" 2>nul
-> "%RELEASE%\BUILD_INFO.txt" echo Pelican Workbench %VERSION%
+certutil -hashfile "%DIST%\PelicanLitePet.exe" SHA256 > "%RELEASE%\PelicanLitePet.exe.sha256.txt" 2>nul
+certutil -hashfile "%RELEASE%\PelicanLitePet_Setup_%VERSION%.exe" SHA256 > "%RELEASE%\PelicanLitePet_Setup_%VERSION%.exe.sha256.txt" 2>nul
+> "%RELEASE%\BUILD_INFO.txt" echo Pelican Lite Pet %VERSION%
 >>"%RELEASE%\BUILD_INFO.txt" echo Company/Author: TF7Z-XY
 >>"%RELEASE%\BUILD_INFO.txt" echo Integrity protection: Ed25519 signed asset manifest
 >>"%RELEASE%\BUILD_INFO.txt" echo Packaging: PyInstaller one-file
->>"%RELEASE%\BUILD_INFO.txt" echo Source repairs: verified before packaging
->>"%RELEASE%\BUILD_INFO.txt" echo Visual system: V3.6 assets and integration applied before packaging
 >>"%RELEASE%\BUILD_INFO.txt" echo Packaged self-test: PASSED
 >>"%RELEASE%\BUILD_INFO.txt" echo Authenticode: %SIGNTOOL%
 
 echo ============================================================
 echo  BUILD SUCCESSFUL
-echo Installer: "%RELEASE%\PelicanWorkbench_Setup_%VERSION%.exe"
+echo Installer: "%RELEASE%\PelicanLitePet_Setup_%VERSION%.exe"
 echo ============================================================
-start "" explorer.exe "%RELEASE%"
-pause
+if /i not "%~1"=="--nopause" (
+  start "" explorer.exe "%RELEASE%"
+  pause
+)
 exit /b 0
 
 :fail
@@ -123,5 +122,5 @@ echo ============================================================
 echo  BUILD FAILED
 echo Check the error above before retrying.
 echo ============================================================
-pause
+if /i not "%~1"=="--nopause" pause
 exit /b 1
