@@ -2859,18 +2859,12 @@ def patch_equipment(item: EquipmentPatch):
             if row["pelican_id"] and row["pelican_id"] != target_pelican:
                 raise HTTPException(409, "该鹈鹕与当前服装不匹配")
         elif slot == "pelican":
-            # Auto-align outfit when switching to a pelican whose default outfit differs from a locked outfit
-            cur_outfit_row = conn.execute(
-                "SELECT id, pelican_id FROM outfits WHERE id=(SELECT item_id FROM equipment WHERE slot='outfit')"
-            ).fetchone()
-            if cur_outfit_row and cur_outfit_row["pelican_id"] and cur_outfit_row["pelican_id"] != item.item_id:
-                preferred_outfit = row["outfit_id"] or "default"
-                compat = conn.execute("SELECT id FROM outfits WHERE id=?", (preferred_outfit,)).fetchone()
-                if compat:
-                    conn.execute(
-                        "INSERT INTO equipment(slot,item_type,item_id,updated_at) VALUES('outfit','outfit',?,?) ON CONFLICT(slot) DO UPDATE SET item_id=excluded.item_id,updated_at=excluded.updated_at",
-                        (preferred_outfit, now),
-                    )
+            # Explicitly choosing a Pelican skin always resets any overriding costume back to 'default'
+            # so the user immediately sees the newly selected Pelican character!
+            conn.execute(
+                "INSERT INTO equipment(slot,item_type,item_id,updated_at) VALUES('outfit','outfit','default',?) ON CONFLICT(slot) DO UPDATE SET item_id='default',updated_at=excluded.updated_at",
+                (now,),
+            )
         storage_slot = ("decoration:" + item.item_id) if slot == "decoration" else slot
         conn.execute(
             "INSERT INTO equipment(slot,item_type,item_id,updated_at) VALUES(?,?,?,?) ON CONFLICT(slot) DO UPDATE SET item_type=excluded.item_type,item_id=excluded.item_id,updated_at=excluded.updated_at",

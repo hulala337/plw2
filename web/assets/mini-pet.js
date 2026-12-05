@@ -6,6 +6,7 @@
   let curMood = 'auto';
   let activeRemId = null;
   let lastKeysCount = null;
+  let miniPinned = true;
 
   const fmtSec = (s) => {
     s = Math.max(0, Math.round(Number(s) || 0));
@@ -129,11 +130,32 @@
     await refreshMini();
   }
 
-  $('expandLiteBtn').onclick = () => void switchMode('lite');
-  $('expandMainBtn').onclick = () => void switchMode('workbench');
+  if ($('expandLiteBtn')) $('expandLiteBtn').onclick = () => void switchMode('lite');
+  if ($('expandMainBtn')) $('expandMainBtn').onclick = () => void switchMode('workbench');
+  if ($('miniPinBtn')) {
+    $('miniPinBtn').onclick = async () => {
+      const next = !miniPinned;
+      const r = await fetch('/api/window/on-top', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ on_top: next }),
+      });
+      if (r.ok) {
+        miniPinned = next;
+        $('miniPinBtn').classList.toggle('active', miniPinned);
+      }
+    };
+  }
   $('miniAckBtn').onclick = () => void ackMini('dismiss');
   $('miniSnoozeBtn').onclick = () => void ackMini('snooze');
   if ($('miniBubbleBtn')) {
+    const syncBubbleBtn = () => {
+      if (window.PelicanAtmosphere) {
+        $('miniBubbleBtn').classList.toggle('active', window.PelicanAtmosphere.getKeyBubbles());
+      }
+    };
+    syncBubbleBtn();
+    setTimeout(syncBubbleBtn, 120);
     $('miniBubbleBtn').onclick = () => {
       if (!window.PelicanAtmosphere) return;
       const next = !window.PelicanAtmosphere.getKeyBubbles();
@@ -151,13 +173,13 @@
     await refreshMini();
   };
 
-  if (typeof EventSource !== 'undefined' && !location.search.includes('nosse=1')) {
-    try {
-      const es = new EventSource('/api/events');
-      ['tracker_tick', 'equipment', 'reminders', 'reminder_due'].forEach((ev) =>
-        es.addEventListener(ev, () => { if (!document.hidden) refreshMini(); })
-      );
-    } catch (_) {}
+  const sharedEs = typeof window.__pelicanGetEventSource === 'function'
+    ? window.__pelicanGetEventSource()
+    : (typeof EventSource !== 'undefined' && !location.search.includes('nosse=1') ? new EventSource('/api/events') : null);
+  if (sharedEs) {
+    ['tracker_tick', 'equipment', 'reminders', 'reminder_due', 'settings'].forEach((ev) =>
+      sharedEs.addEventListener(ev, () => { if (!document.hidden) refreshMini(); })
+    );
   }
 
   refreshMini();

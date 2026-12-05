@@ -141,6 +141,9 @@ const state = {
   autoCycle: true,
   monitorHovered: false,
   selectedTagColor: 'yellow',
+  tagGroupFilter: 'all',
+  editingTagId: null,
+  exportRange: 'today',
   remPreset: { sec: null, min: 15 },
   weatherEnabled: true,
   soundsEnabled: true,
@@ -149,9 +152,20 @@ const state = {
   lastKeysCount: null,
   lastMousePx: null,
   lastAlertChimeId: null,
+  lastTopKeysAt: 0,
+  bubbleHoldUntil: 0,
   weatherController: null,
 };
 window.state = state;
+
+function showTransientBubble(text, durationMs = 4500) {
+  const el = $('sceneBubble');
+  if (!el) return;
+  if ((state.reminders?.fired || []).length > 0) return;
+  el.textContent = text;
+  state.bubbleHoldUntil = Date.now() + durationMs;
+}
+window.showStudioBubble = showTransientBubble;
 
 /* -------------------------------------------------------------------------
  * 1. Clock & Sound Effects (Cheerful Chime & Soft Click)
@@ -211,6 +225,9 @@ function setMonitorSlide(idx, manual = false) {
     dot.classList.toggle('active', Number(dot.dataset.dot) === state.slideIndex);
   });
   $('monScreenTitle').textContent = hasAlert ? '🔔 紧急提醒' : SLIDE_TITLES[state.slideIndex];
+  if (state.slideIndex === 2) {
+    void refreshTopKeys(false);
+  }
 }
 
 function syncAutoCycleBtn() {
@@ -234,24 +251,15 @@ function renderStudioWorld() {
   const w = d.world || {};
   const scene = $('scene');
 
-  // Pulse desk keyboard / mouse props on live input delta
+  // Fallback typing rig impulse only when live SSE stream is disconnected
   const curKeys = Number(s.keys || 0);
-  const curMouse = Number(s.cursor_distance_px || 0);
-  if (state.lastKeysCount !== null && curKeys > state.lastKeysCount) {
-    const kb = $('deskKeyboardProp');
-    kb.classList.remove('pulse');
-    void kb.offsetWidth;
-    kb.classList.add('pulse');
-    if (window.PelicanAtmosphere) window.PelicanAtmosphere.burst('keystroke', 0.51, 0.90);
-  }
-  if (state.lastMousePx !== null && curMouse > state.lastMousePx + 40) {
-    const ms = $('deskMouseProp');
-    ms.classList.remove('pulse');
-    void ms.offsetWidth;
-    ms.classList.add('pulse');
+  if (state.lastKeysCount !== null && curKeys > state.lastKeysCount && !state.sseConnected) {
+    if (window.PelicanAtmosphere) {
+      window.PelicanAtmosphere.notifyTyping(curKeys - state.lastKeysCount);
+    }
   }
   state.lastKeysCount = curKeys;
-  state.lastMousePx = curMouse;
+  state.lastMousePx = Number(s.cursor_distance_px || 0);
 
   const firedList = state.reminders?.fired || w.fired_reminders || [];
   const hasAlert = firedList.length > 0;
@@ -360,14 +368,13 @@ function renderStudioWorld() {
   scene.dataset.time = timePhase;
   const sceneWeather = (w.scene_weather && w.scene_weather !== 'clear') ? w.scene_weather : (state.realWeatherKind || '');
   if (sceneWeather) scene.dataset.weather = sceneWeather;
-  else if (!state.weatherEnabled) delete scene.dataset.weather;
+  else delete scene.dataset.weather;
   scene.dataset.monitors = String(Math.min(3, Math.max(1, Number(w.display_count || d.display?.count || 1))));
   if (w.effect) scene.dataset.effect = w.effect;
   else delete scene.dataset.effect;
 
-  // Sync 16 Studio Decorations
+  // Sync 16 Studio Decorations (wearable sailor_hat stays on Pelican's head, never cloned onto desk)
   const eqDecors = new Set(w.decorations || []);
-  if (w.accessory === 'sailor_hat') eqDecors.add('sailor_hat');
   document.querySelectorAll('#equippedDecorLayer [data-decor-id]').forEach((img) => {
     img.classList.toggle('is-equipped', eqDecors.has(img.dataset.decorId));
   });
@@ -388,7 +395,9 @@ function renderStudioWorld() {
 
   $('pelicanState').textContent = stateText;
   $('stateDot').className = dotCls;
-  $('sceneBubble').textContent = bubbleText;
+  if (hasAlert || Date.now() >= state.bubbleHoldUntil) {
+    $('sceneBubble').textContent = bubbleText;
+  }
   $('petEmoteFx').textContent = emoteHtml;
 
   const monBanner = $('monLiveBanner');
@@ -473,11 +482,38 @@ function renderPomodoroState(pomo) {
 /* -------------------------------------------------------------------------
  * 4. Sticky Note Wall Stickers (Instant Pop + Hover Zoom + Drag-to-Move!)
  * ------------------------------------------------------------------------- */
+function resetTagEditor() {
+  state.editingTagId = null;
+  $('tagPopoverTitle').textContent = '🏷️ 新增办公贴纸标签';
+  $('tagSubmitBtn').textContent = '贴上去';
+  $('tagCancelEditBtn').classList.add('hidden');
+  $('tagInput').value = '';
+}
+
+function openTagEditor(tag) {
+  state.editingTagId = tag.id;
+  $('tagPopoverTitle').textContent = '✏️ 编辑办公贴纸标签';
+  $('tagSubmitBtn').textContent = '保存修改';
+  $('tagCancelEditBtn').classList.remove('hidden');
+  $('tagInput').value = tag.text || '';
+  $('tagGroupSelect').value = tag.group_name || '灵感';
+  state.selectedTagColor = tag.color || 'yellow';
+  document.querySelectorAll('#tagColorSwatches .swatch').forEach((x) => {
+    x.classList.toggle('active', x.dataset.color === state.selectedTagColor);
+  });
+  ['reminderPopover', 'wardrobeDrawer', 'settingsPopover'].forEach((id) => $(id).classList.add('hidden'));
+  $('tagPopover').classList.remove('hidden');
+  $('tagInput').focus();
+}
+
 function renderStickers(tags) {
   state.tags = tags || [];
   $('tagCountBadge').textContent = String(state.tags.length);
+  const visibleTags = state.tagGroupFilter === 'all'
+    ? state.tags
+    : state.tags.filter((t) => (t.group_name || '灵感') === state.tagGroupFilter);
   const wall = $('stickerWall');
-  wall.innerHTML = state.tags
+  wall.innerHTML = visibleTags
     .map((t) => {
       const edgeCls = t.pos_x > 76 ? 'edge-right' : t.pos_x < 22 ? 'edge-left' : '';
       const timeShort = (t.created_at || '').slice(5, 16).replace('T', ' ');
@@ -488,13 +524,22 @@ function renderStickers(tags) {
         `<div class="sticker-text"><b>[${grp}]</b> ${esc(t.text)}</div>` +
         `<div class="sticker-foot"><span>${esc(timeShort)}</span>` +
         `<div class="sticker-actions">` +
+        `<button type="button" data-tag-edit="${t.id}" title="编辑内容与颜色">✎</button>` +
         `<button type="button" data-tag-rem="${t.id}" title="15分钟后提醒我">⏰</button>` +
-        `<button type="button" data-tag-toggle="${t.id}" data-done="${t.done ? '1' : '0'}">${t.done ? '↺' : '✓'}</button>` +
-        `<button type="button" data-tag-del="${t.id}">×</button>` +
+        `<button type="button" data-tag-toggle="${t.id}" data-done="${t.done ? '1' : '0'}" title="${t.done ? '恢复未完成' : '标记完成'}">${t.done ? '↺' : '✓'}</button>` +
+        `<button type="button" data-tag-del="${t.id}" title="撕掉贴纸">×</button>` +
         `</div></div></div>`
       );
     })
     .join('');
+
+  wall.querySelectorAll('[data-tag-edit]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const target = state.tags.find((x) => String(x.id) === String(btn.dataset.tagEdit));
+      if (target) openTagEditor(target);
+    });
+  });
 
   wall.querySelectorAll('[data-tag-toggle]').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
@@ -539,12 +584,12 @@ function renderStickers(tags) {
         const res = await r.json();
         renderReminders(res);
         setMonitorSlide(4, false);
-        $('sceneBubble').textContent = '🐦 已把这张贴纸转成定时提醒啦！到点我会在电脑屏幕叫你～';
+        showTransientBubble('🐦 已把这张贴纸转成定时提醒啦！到点我会在电脑屏幕叫你～', 4800);
       }
     });
   });
 
-  // Drag sticker anywhere inside the office studio!
+  // Drag sticker anywhere inside the office studio (live edge-class sync + grabbing cursor)!
   wall.querySelectorAll('.studio-sticker').forEach((card) => {
     let dragging = false;
     let moved = false;
@@ -552,6 +597,7 @@ function renderStickers(tags) {
       if (e.target.closest('button')) return;
       dragging = true;
       moved = false;
+      card.classList.add('dragging');
       card.setPointerCapture(e.pointerId);
     });
     card.addEventListener('pointermove', (e) => {
@@ -563,25 +609,52 @@ function renderStickers(tags) {
       card.style.top = `${ny.toFixed(2)}%`;
       moved = true;
     });
-    card.addEventListener('pointerup', async () => {
+    const finishDrag = async () => {
       if (!dragging) return;
       dragging = false;
+      card.classList.remove('dragging');
       if (!moved) return;
       const pos_x = parseFloat(card.style.left);
       const pos_y = parseFloat(card.style.top);
+      card.classList.toggle('edge-right', pos_x > 76);
+      card.classList.toggle('edge-left', pos_x < 22);
+      const item = state.tags.find((x) => String(x.id) === String(card.dataset.tagId));
+      if (item) {
+        item.pos_x = pos_x;
+        item.pos_y = pos_y;
+      }
       await fetch(`/api/tags/${card.dataset.tagId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pos_x, pos_y }),
       });
-    });
+    };
+    card.addEventListener('pointerup', finishDrag);
+    card.addEventListener('pointercancel', finishDrag);
   });
 }
 
 /* -------------------------------------------------------------------------
  * 5. Reminders Rendering & Computer Monitor Alert Takeover
  * ------------------------------------------------------------------------- */
-function renderReminders(rem) {
+function renderPendingCountdownsOnly() {
+  const pending = state.reminders?.pending || [];
+  const monItems = $('monPendingList')?.querySelectorAll('.mon-rem-item em');
+  if (monItems && monItems.length === pending.length) {
+    pending.forEach((r, i) => {
+      monItems[i].textContent = fmtCountdown(r.remaining_seconds || 0);
+    });
+  }
+  const popItems = $('popReminderList')?.querySelectorAll('.pop-rem-row span');
+  if (popItems && popItems.length === pending.length) {
+    pending.forEach((r, i) => {
+      popItems[i].textContent = `⏰ ${r.text} (${fmtCountdown(r.remaining_seconds || 0)})`;
+    });
+  }
+}
+
+function renderReminders(rem, opts = {}) {
+  const syncWorld = opts.syncWorld !== false;
   if (!rem) return;
   state.reminders = {
     fired: rem.fired || [],
@@ -631,7 +704,7 @@ function renderReminders(rem) {
     });
   });
 
-  renderStudioWorld();
+  if (syncWorld) renderStudioWorld();
 }
 
 async function ackReminder(remId, action) {
@@ -667,6 +740,9 @@ function renderGrowthAndFishing() {
 
   const eq = Object.fromEntries((g.equipment || []).filter((x) => !x.slot.startsWith('decoration:')).map((x) => [x.slot, x.item_id]));
   const decorEq = new Set((g.equipment || []).filter((x) => x.item_type === 'decoration').map((x) => x.item_id));
+  if ($('decorTabBtn')) {
+    $('decorTabBtn').textContent = decorEq.size ? `摆件 (${decorEq.size})` : '摆件';
+  }
 
   const buildCards = (items, slot) =>
     (items || [])
@@ -725,6 +801,12 @@ function renderGrowthAndFishing() {
       if (already && ['decoration', 'accessory', 'effect'].includes(slot)) {
         const key = slot === 'decoration' ? `decoration:${itemId}` : slot;
         r = await fetch(`/api/equipment/${encodeURIComponent(key)}`, { method: 'DELETE' });
+      } else if (already && slot === 'outfit' && itemId !== 'default') {
+        r = await fetch('/api/equipment', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slot: 'outfit', item_id: 'default' }),
+        });
       } else {
         r = await fetch('/api/equipment', {
           method: 'PATCH',
@@ -858,6 +940,25 @@ async function renderWeather() {
 /* -------------------------------------------------------------------------
  * 7. Data Fetching, SSE Live Stream & Event Bindings
  * ------------------------------------------------------------------------- */
+async function refreshTopKeys(force = false) {
+  const ktEl = $('monTopKeysLine');
+  if (!ktEl) return;
+  const now = Date.now();
+  if (!force && now - state.lastTopKeysAt < 15000) return;
+  state.lastTopKeysAt = now;
+  try {
+    const kr = await fetch('/api/keys/top?range=today');
+    if (kr.ok) {
+      const kd = await kr.json();
+      const keyNames = { char: '字符键', space: '空格', enter: '回车', backspace: '退格', delete: '删除' };
+      const items = (kd.items || []).slice(0, 4);
+      ktEl.textContent = items.length
+        ? '高频键类: ' + items.map((x) => `${keyNames[x.key_name] || x.key_name}×${x.count}`).join(' · ')
+        : '敲击键盘后自动汇总高频键位分类（不记录文字）';
+    }
+  } catch (_) {}
+}
+
 async function refreshAll() {
   try {
     const r = await fetch('/api/dashboard?range=today');
@@ -865,24 +966,14 @@ async function refreshAll() {
     const data = await r.json();
     state.data = data;
     renderStickers(data.tags || []);
-    renderReminders(data.reminders || { fired: [], pending: [] });
+    renderReminders(data.reminders || { fired: [], pending: [] }, { syncWorld: false });
     renderStudioWorld();
     renderDeskMonitorData();
-    const ktEl = $('monTopKeysLine');
-    if (ktEl) {
-      const kr = await fetch('/api/keys/top?range=today');
-      if (kr.ok) {
-        const kd = await kr.json();
-        const keyNames = { char: '字符键', space: '空格', enter: '回车', backspace: '退格', delete: '删除' };
-        const items = (kd.items || []).slice(0, 4);
-        ktEl.textContent = items.length
-          ? '高频键类: ' + items.map((x) => `${keyNames[x.key_name] || x.key_name}×${x.count}`).join(' · ')
-          : '敲击键盘后自动汇总高频键位分类（不记录文字）';
-      }
+    if (state.slideIndex === 2 || state.lastTopKeysAt === 0) {
+      void refreshTopKeys(false);
     }
   } catch (_) {}
 }
-window.playStudioChirp = () => playTone('chirp');
 
 async function refreshGrowth() {
   try {
@@ -893,7 +984,6 @@ async function refreshGrowth() {
     }
   } catch (_) {}
 }
-window.playStudioChirp = () => playTone('chirp');
 
 async function refreshPetFishing() {
   try {
@@ -901,7 +991,6 @@ async function refreshPetFishing() {
     if (r.ok) renderFishingStatus(await r.json());
   } catch (_) {}
 }
-window.playStudioChirp = () => playTone('chirp');
 
 async function loadSettings() {
   try {
@@ -914,24 +1003,32 @@ async function loadSettings() {
     $('autostartSettings').checked = Boolean(s.autostart);
     $('weatherEnabled').checked = state.weatherEnabled;
     $('soundsEnabled').checked = state.soundsEnabled;
+    if ($('keyBubblesToggle') && window.PelicanAtmosphere) {
+      $('keyBubblesToggle').checked = window.PelicanAtmosphere.getKeyBubbles();
+    }
     $('idleSeconds').value = String(s.idle_seconds || 120);
     if ($('weatherCity')) $('weatherCity').value = s.weather_city || '';
     if ($('workKeywords')) $('workKeywords').value = s.work_keywords || '';
     if ($('slackingKeywords')) $('slackingKeywords').value = s.slacking_keywords || '';
   } catch (_) {}
 }
-window.playStudioChirp = () => playTone('chirp');
 
 async function refreshHealth() {
   try {
     const h = await (await fetch('/api/health')).json();
+    const monCount = Number(state.data?.display?.count || 1);
     $('healthStatusLine').textContent =
       h.status === 'ok'
-        ? `✓ 监听正常 · 键鼠钩子在线 · SQLite WAL 就绪`
+        ? `✓ 监听正常 · ${monCount} 屏校准在线 · SQLite WAL 就绪`
         : `⚠ 状态: ${h.status} (${h.listener_error || '本地无头模式'})`;
   } catch (_) {}
 }
-window.playStudioChirp = () => playTone('chirp');
+
+function closeAllOverlays() {
+  ['tagPopover', 'reminderPopover', 'wardrobeDrawer', 'settingsPopover'].forEach((id) => {
+    $(id)?.classList.add('hidden');
+  });
+}
 
 function toggleOverlay(targetId) {
   ['tagPopover', 'reminderPopover', 'wardrobeDrawer', 'settingsPopover'].forEach((id) => {
@@ -963,27 +1060,43 @@ function bindEvents() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ minutes, phase, label }),
     });
-    if (r.ok) renderPomodoroState(await r.json());
+    if (r.ok) {
+      playTone('tap');
+      renderPomodoroState(await r.json());
+      showTransientBubble(phase === 'break' ? '☕ 5分钟小憩开始，放松望望窗外吧～' : '🍅 25分钟番茄专注冲刺已开启，加油！', 4200);
+    }
   };
   $('monPomo25').onclick = () => startPomo(25, 'focus', '专注冲刺');
   $('monPomoBreak').onclick = () => startPomo(5, 'break', '起身小憩');
   $('monPomoStop').onclick = async () => {
     const r = await fetch('/api/pomodoro/stop', { method: 'POST' });
-    if (r.ok) renderPomodoroState(await r.json());
+    if (r.ok) {
+      playTone('tap');
+      renderPomodoroState(await r.json());
+    }
   };
 
-  // Fishing inside Monitor
+  // Fishing inside Monitor (safe try/finally so cast button never locks on network error)
   $('monCastBtn').onclick = async () => {
     $('monCastBtn').disabled = true;
-    const r = await fetch('/api/pet/fishing/cast', { method: 'POST' });
-    const d = await r.json();
-    if (r.ok && d.ok) {
-      const unlockStr = d.newly_unlocked?.length ? ` 🎉解锁藏品!` : '';
-      $('monFishToast').textContent = `${d.rare ? '✨稀有!' : '🎣钓获'} ${d.catch_name} (+${d.xp_gained}XP)${unlockStr}`;
-      playTone('tap');
-      if (window.PelicanAtmosphere) window.PelicanAtmosphere.burst(d.rare ? 'rare_catch' : 'sticker', 0.56, 0.62);
-      renderFishingStatus(d.fishing);
-      refreshGrowth();
+    try {
+      const r = await fetch('/api/pet/fishing/cast', { method: 'POST' });
+      const d = await r.json();
+      if (r.ok && d.ok) {
+        const unlockStr = d.newly_unlocked?.length ? ` 🎉解锁藏品!` : '';
+        $('monFishToast').textContent = `${d.rare ? '✨稀有!' : '🎣钓获'} ${d.catch_name} (+${d.xp_gained}XP)${unlockStr}`;
+        playTone(d.rare ? 'chirp' : 'tap');
+        if (window.PelicanAtmosphere) window.PelicanAtmosphere.burst(d.rare ? 'celebrate' : 'pet', 0.34, 0.56);
+        showTransientBubble(`🎣 出海钓获「${d.catch_name}」(+${d.xp_gained} XP)${unlockStr}`, 4500);
+        renderFishingStatus(d.fishing);
+        refreshGrowth();
+      } else {
+        $('monFishToast').textContent = d.detail || '暂无可用鱼竿，多敲键盘自动补竿～';
+      }
+    } catch (_) {
+      $('monFishToast').textContent = '抛竿通信异常，请稍后再试';
+    } finally {
+      $('monCastBtn').disabled = (state.fishing?.rods_available ?? 0) <= 0;
     }
   };
   $('monFeedBtn').onclick = () => void feedFish($('monFeedBtn').dataset.cid);
@@ -998,6 +1111,7 @@ function bindEvents() {
 
   // Top-right Dock buttons
   $('openTagBarBtn').onclick = () => {
+    if ($('tagPopover').classList.contains('hidden')) resetTagEditor();
     toggleOverlay('tagPopover');
     if (!$('tagPopover').classList.contains('hidden')) $('tagInput').focus();
   };
@@ -1070,7 +1184,34 @@ function bindEvents() {
     };
   });
 
-  // Tag Sticker Form
+  // Escape key & click-outside backdrop dismissal for popovers/drawers
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllOverlays();
+  });
+  $('scene').addEventListener('pointerdown', (e) => {
+    if (
+      e.target.closest('.floating-popover') ||
+      e.target.closest('.studio-drawer') ||
+      e.target.closest('.studio-hud-right') ||
+      e.target.closest('.studio-sticker') ||
+      e.target.closest('#monAddRemBtn')
+    ) return;
+    closeAllOverlays();
+  });
+
+  // Tag Sticker Form (Create + Inline Edit + Group Filter)
+  $('tagCancelEditBtn').onclick = () => {
+    resetTagEditor();
+    $('tagPopover').classList.add('hidden');
+  };
+  document.querySelectorAll('#tagFilterRow [data-group-filter]').forEach((chip) => {
+    chip.onclick = () => {
+      document.querySelectorAll('#tagFilterRow [data-group-filter]').forEach((x) => x.classList.remove('active'));
+      chip.classList.add('active');
+      state.tagGroupFilter = chip.dataset.groupFilter || 'all';
+      renderStickers(state.tags);
+    };
+  });
   document.querySelectorAll('#tagColorSwatches .swatch').forEach((sw) => {
     sw.onclick = () => {
       document.querySelectorAll('#tagColorSwatches .swatch').forEach((x) => x.classList.remove('active'));
@@ -1082,25 +1223,42 @@ function bindEvents() {
     e.preventDefault();
     const text = $('tagInput').value.trim();
     if (!text) return;
+    const grp = $('tagGroupSelect')?.value || '灵感';
+    if (state.editingTagId) {
+      const r = await fetch(`/api/tags/${state.editingTagId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, color: state.selectedTagColor, group_name: grp }),
+      });
+      if (r.ok) {
+        const res = await r.json();
+        resetTagEditor();
+        $('tagPopover').classList.add('hidden');
+        playTone('tap');
+        renderStickers(res.items);
+        showTransientBubble(`✏️ 贴纸「${text.slice(0, 14)}」已更新！`, 4200);
+      }
+      return;
+    }
     const r = await fetch('/api/tags', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         text,
         color: state.selectedTagColor,
-        group_name: $('tagGroupSelect')?.value || '灵感',
+        group_name: grp,
       }),
     });
     if (r.ok) {
       const res = await r.json();
-      $('tagInput').value = '';
+      resetTagEditor();
       $('tagPopover').classList.add('hidden');
       playTone('tap');
       renderStickers(res.items);
       if (window.PelicanAtmosphere && res.item) {
         window.PelicanAtmosphere.burst('sticker', (res.item.pos_x || 25) / 100, (res.item.pos_y || 25) / 100);
       }
-      $('sceneBubble').textContent = `🐦 新贴纸「${text.slice(0, 14)}」已贴上墙啦！移上去能放大看哦～`;
+      showTransientBubble(`🐦 新贴纸「${text.slice(0, 14)}」已贴上墙啦！移上去能放大看哦～`, 4500);
     }
   };
 
@@ -1139,7 +1297,7 @@ function bindEvents() {
       playTone('tap');
       renderReminders(res);
       setMonitorSlide(4, false);
-      $('sceneBubble').textContent = `🐦 记下来啦！到点我会跳起来叫你，并在电脑屏幕显示「${text.slice(0, 12)}」！`;
+      showTransientBubble(`🐦 记下来啦！到点我会跳起来叫你，并在电脑屏幕显示「${text.slice(0, 12)}」！`, 4800);
     }
   };
 
@@ -1160,6 +1318,22 @@ function bindEvents() {
     state.soundsEnabled = e.target.checked;
     saveSetting({ sounds_enabled: state.soundsEnabled });
   };
+  if ($('keyBubblesToggle')) {
+    $('keyBubblesToggle').onchange = (e) => {
+      if (window.PelicanAtmosphere) {
+        window.PelicanAtmosphere.setKeyBubbles(e.target.checked);
+      }
+    };
+  }
+  document.querySelectorAll('#exportRangeRow [data-export-range]').forEach((chip) => {
+    chip.onclick = () => {
+      document.querySelectorAll('#exportRangeRow [data-export-range]').forEach((x) => x.classList.remove('active'));
+      chip.classList.add('active');
+      state.exportRange = chip.dataset.exportRange || 'today';
+      $('csvExportLink').href = `/api/export/csv?range=${state.exportRange}`;
+      $('xlsxExportLink').href = `/api/export/xlsx?range=${state.exportRange}`;
+    };
+  });
   $('idleSeconds').onchange = (e) => saveSetting({ idle_seconds: Number(e.target.value) });
   if ($('weatherCity')) {
     $('weatherCity').onchange = (e) => {
@@ -1182,16 +1356,17 @@ function bindEvents() {
 }
 
 function connectSse() {
-  if (typeof EventSource === 'undefined' || location.search.includes('nosse=1')) return;
+  const es = typeof window.__pelicanGetEventSource === 'function'
+    ? window.__pelicanGetEventSource()
+    : (typeof EventSource !== 'undefined' && !location.search.includes('nosse=1') ? new EventSource('/api/events') : null);
+  if (!es) return;
   try {
-    const es = new EventSource('/api/events');
     es.addEventListener('connected', () => { state.sseConnected = true; });
     es.addEventListener('tracker_tick', () => { if (!document.hidden) refreshAll(); });
     es.addEventListener('tags', () => { if (!document.hidden) refreshAll(); });
     es.addEventListener('reminders', () => { if (!document.hidden) refreshAll(); });
-    es.addEventListener('reminder_due', () => {
-      refreshAll();
-    });
+    es.addEventListener('reminder_due', () => { refreshAll(); });
+    es.addEventListener('settings', () => { if (!document.hidden) { loadSettings(); refreshAll(); } });
     es.addEventListener('equipment', () => {
       if (!document.hidden) { refreshGrowth(); refreshAll(); }
     });
@@ -1208,9 +1383,8 @@ function connectSse() {
     es.onerror = () => { state.sseConnected = false; };
   } catch (_) {}
 }
-window.playStudioChirp = () => playTone('chirp');
 
-// Local 1-second countdown tick for Pomodoro & Pending Reminders
+// Local 1-second countdown tick for Pomodoro & Pending Reminders (zero full DOM thrashing!)
 setInterval(() => {
   if (document.hidden) return;
   if (state.pomo?.active && state.pomo.remaining_seconds > 0) {
@@ -1227,8 +1401,8 @@ setInterval(() => {
     });
     if (anyZero) {
       void refreshAll();
-    } else if (state.slideIndex === 4 && !state.reminders.fired.length) {
-      renderReminders(state.reminders);
+    } else if (!state.reminders.fired.length) {
+      renderPendingCountdownsOnly();
     }
   }
 }, 1000);
