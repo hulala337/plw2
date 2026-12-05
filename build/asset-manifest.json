@@ -1,5 +1,5 @@
 {
-  "web/assets/app.js": "9d1641449c5c166b4cc53d3936879026bcc0fef92e59f03ac2f856e8b2bdac64",
+  "web/assets/app.js": "66d1ea9998cac6a4a07ade2415512a54f7abe86cf4b97f8130756e440e28d5d1",
   "web/assets/app_icon.ico": "3cf9cb61ef1b2d845b02112b6bc1bdaaf1b74b94a8b73b63ca891106af829e24",
   "web/assets/app_icon.png": "82312c3bdfd556f321ab5918571031811fcf4e504a8e5781188000fe3182e3a0",
   "web/assets/illustrations/board-wood.webp": "fb1f88c32148f1de0295e9192b08c006475b4c998388bdd8b50639c8ccbe3748",
@@ -80,10 +80,10 @@
   "web/assets/illustrations/state-stretch.webp": "16294eac98316688b643fc30b1e0a488f6bb79f68326480d38e4961e1e775931",
   "web/assets/illustrations/state-web.webp": "820c77a64fdb93067f8b3e6edf4e8b1c78748ef72666493711bc8507da73e47f",
   "web/assets/mini-pet.css": "42e4a51f825ba11a9d60981d8fc1fd568cd443b21e16638434fad5d6b9eb7cc2",
-  "web/assets/mini-pet.js": "8b5f3eb747ba0c4aa12f5372946fe88d77e9b444313296fc389428c3677557b9",
+  "web/assets/mini-pet.js": "6fac55cadcd1b16416cd03447952022b5bf2849a850e5e697134ba275ade7d63",
   "web/assets/studio-atmosphere.css": "565e419295fccc268c89317b0b531969e0e8e5c00a1f7a897b72651f2a5e2bbf",
-  "web/assets/studio-atmosphere.js": "f808f278ac84d9443310107e6fb7116ec6528f5e4f5a30fc00c20298a68a7f8a",
-  "web/assets/style.css": "8a7bc3bb3f1ffceb345954e02a133c0ff60cef9a6e9e17b4cca11f011ec5da49",
+  "web/assets/studio-atmosphere.js": "b3a06c8dd4c0ba90bc95942b2fd1da6bfd3d1f77f29d732ced74d66575e59de3",
+  "web/assets/style.css": "2f3e05e33b6d3f3cd691e4d01bae2cafe48b724b328c162993e573a4c080f973",
   "web/assets/tray_icon.png": "ac352e44b6c8d60969828f506fab7e6d742949f7b34977013d12673c2cf0bf55",
   "web/assets/ui-art/acc-aviator_glasses.webp": "b0b984cf9f72ab2b829ece0bb16ae75ed4b16bc41dcf7a88555fe9ec3da9fa13",
   "web/assets/ui-art/acc-feather_brooch.webp": "161dec22ee7af7609716e840a24285cb59c9d3a9557d4d76bfa1c4e9c93aef46",
@@ -134,6 +134,6 @@
   "web/assets/wechat_qr.png": "129c1552b926f027913b89fbda23ee2ada676761492985be4eca887a1043a215",
   "web/assets/wechat_qr_placeholder.svg": "d9cb4f77b26045942a0851888c616f5148874680259868170f41f83ccc9fd5ea",
   "web/assets/WECHAT_QR_README.txt": "1d2b32fb89d1579393a619308f578344270601ba425b08d2563205ec7119b69a",
-  "web/index.html": "3bf7e2f3e266f6b7f13cfe0f4f0a341f58191e28aaefeb8b05ab24039318c3eb",
-  "web/mini.html": "bc974c63fb7827f06b72a05797b2116c8c24b3dbedacb55c9c553fe8135c0ed7"
+  "web/index.html": "9e97b7bdbc13149089ee8a33f78989fe0bfd24a350aaa43ef76fbef303637a48",
+  "web/mini.html": "6c57c03ac00fb197e58c27767b0e34ead3b0415348e3840e974ac3c05ca7b57e"
 }

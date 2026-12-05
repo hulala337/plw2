@@ -1,6 +1,6 @@
 #define MyAppName "鹈鹕办公桌宠"
 #ifndef MyAppVersion
-#define MyAppVersion "3.8.0"
+#define MyAppVersion "3.9.1"
 #endif
 #define MyAppPublisher "TF7Z-XY"
 #define MyAppExeName "PelicanLitePet.exe"

@@ -395,19 +395,37 @@
     let width = 1;
     let height = 1;
     let dpr = 1;
+    let drawSingleFrame = null;
 
     function resize() {
       const r = sceneEl.getBoundingClientRect();
-      width = Math.max(1, Math.round(r.width));
-      height = Math.max(1, Math.round(r.height));
-      dpr = Math.min(2.0, window.devicePixelRatio || 1);
+      const nextW = Math.max(1, Math.round(r.width));
+      const nextH = Math.max(1, Math.round(r.height));
+      const nextDpr = Math.min(2.0, window.devicePixelRatio || 1);
+      const targetCW = Math.round(nextW * nextDpr);
+      const targetCH = Math.round(nextH * nextDpr);
+      if (
+        nextW === width &&
+        nextH === height &&
+        nextDpr === dpr &&
+        stageCanvas.width === targetCW &&
+        stageCanvas.height === targetCH
+      ) {
+        return;
+      }
+      width = nextW;
+      height = nextH;
+      dpr = nextDpr;
       [backCanvas, stageCanvas, frontCanvas].forEach((c) => {
-        c.width = Math.round(width * dpr);
-        c.height = Math.round(height * dpr);
+        c.width = targetCW;
+        c.height = targetCH;
       });
       bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (typeof drawSingleFrame === 'function') {
+        drawSingleFrame(performance.now());
+      }
     }
     resize();
     if (typeof ResizeObserver !== 'undefined') {
@@ -454,6 +472,11 @@
     let nextBlinkAt = performance.now() + 2600 + Math.random() * 2800;
     let petHappyUntil = 0;
     let showKeyBubbles = isMini;
+    try {
+      const savedBubbles = localStorage.getItem('pelican.keyBubbles');
+      if (savedBubbles === '1') showKeyBubbles = true;
+      else if (savedBubbles === '0') showKeyBubbles = false;
+    } catch (_) {}
 
     const keyBubbles = [];
     const bursts = [];
@@ -591,10 +614,15 @@
       petHappyUntil = performance.now() + 1800;
       bodySquash.kick(2.6);
       bodyDiveY.kick(-95);
-      const bubble = document.getElementById('sceneBubble');
-      if (bubble && !sceneEl.classList.contains('reminder-alert')) {
-        bubble.textContent = PET_LINES[petLineIdx % PET_LINES.length];
-        petLineIdx += 1;
+      const petLine = PET_LINES[petLineIdx % PET_LINES.length];
+      petLineIdx += 1;
+      if (typeof window.showStudioBubble === 'function') {
+        window.showStudioBubble(petLine, 4200);
+      } else {
+        const bubble = document.getElementById('sceneBubble');
+        if (bubble && !sceneEl.classList.contains('reminder-alert')) {
+          bubble.textContent = petLine;
+        }
       }
       if (typeof window.playStudioChirp === 'function') {
         window.playStudioChirp();
@@ -707,17 +735,28 @@
       }
     }
 
-    // Subscribe directly to backend real-time SSE `/api/events` for sub-16ms KuroCat responsiveness
-    if (typeof EventSource !== 'undefined' && !location.search.includes('nosse=1')) {
-      try {
-        const es = new EventSource('/api/events');
-        es.addEventListener('live_input', (e) => {
-          try {
-            const env = JSON.parse(e.data);
-            handleLiveInput(env.data || env);
-          } catch (_) {}
-        });
-      } catch (_) {}
+    // Share one single backend SSE `/api/events` stream across the entire window (cuts fanout & sockets in half!)
+    function getSharedEventSource() {
+      if (typeof EventSource === 'undefined' || location.search.includes('nosse=1')) return null;
+      if (!window.__pelicanEventSource) {
+        try {
+          window.__pelicanEventSource = new EventSource('/api/events');
+        } catch (_) {
+          return null;
+        }
+      }
+      return window.__pelicanEventSource;
+    }
+    window.__pelicanGetEventSource = getSharedEventSource;
+
+    const sharedEs = getSharedEventSource();
+    if (sharedEs) {
+      sharedEs.addEventListener('live_input', (e) => {
+        try {
+          const env = JSON.parse(e.data);
+          handleLiveInput(env.data || env);
+        } catch (_) {}
+      });
     }
 
     function burst(kind, nx = 0.36, ny = 0.45) {
@@ -1575,6 +1614,10 @@
     let prevNow = performance.now();
 
     function renderFrame(now) {
+      drawSingleFrame(now);
+      requestAnimationFrame(renderFrame);
+    }
+    drawSingleFrame = function (now) {
       if (!document.hidden) {
         const dt = Math.min(0.05, Math.max(0.001, (now - prevNow) / 1000));
         prevNow = now;
@@ -1985,8 +2028,8 @@
           fCtx.restore();
         }
       }
-      requestAnimationFrame(renderFrame);
-    }
+    };
+    drawSingleFrame(performance.now());
     requestAnimationFrame(renderFrame);
 
     return {
@@ -1995,11 +2038,13 @@
       notifyTyping,
       setKeyBubbles(enabled) {
         showKeyBubbles = Boolean(enabled);
+        try { localStorage.setItem('pelican.keyBubbles', showKeyBubbles ? '1' : '0'); } catch (_) {}
         return showKeyBubbles;
       },
       getKeyBubbles() {
         return showKeyBubbles;
       },
+      getEventSource: getSharedEventSource,
     };
   }
 

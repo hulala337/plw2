@@ -251,10 +251,16 @@ button { cursor: pointer; border: 0; }
   font-weight: 700;
 }
 /* Hover Zoom-In Showcase! */
+.studio-sticker.dragging {
+  cursor: grabbing;
+  z-index: 98;
+  transition: none;
+  box-shadow: 0 20px 38px rgba(15, 23, 42, 0.45);
+}
 .studio-sticker:hover {
   z-index: 95;
-  width: 162px;
-  max-height: 226px;
+  width: 168px;
+  max-height: 232px;
   transform: translate(-50%, -50%) rotate(0deg) scale(1.52);
   box-shadow: 0 22px 42px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
 }
@@ -871,15 +877,48 @@ button { cursor: pointer; border: 0; }
   position: absolute;
   right: 14px;
   top: 52px;
-  width: min(350px, calc(100vw - 28px));
+  width: min(360px, calc(100vw - 28px));
+  max-height: calc(100vh - 66px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
   z-index: 60;
-  padding: 14px 15px;
+  padding: 13px 15px;
   border-radius: 16px;
-  background: rgba(15, 27, 42, 0.92);
+  background: rgba(15, 27, 42, 0.94);
   backdrop-filter: blur(14px);
   color: #f1f5f9;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 20px 44px rgba(8, 16, 28, 0.45);
+}
+.tag-filter-row, .export-range-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+}
+.filter-chip {
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 600;
+  background: rgba(51, 65, 85, 0.78);
+  color: #cbd5e1;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.filter-chip.active {
+  background: #38bdf8;
+  color: #082f49;
+}
+.pop-cancel-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(71, 85, 105, 0.75);
+  color: #e2e8f0;
 }
 .pop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; }
 .pop-close { width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: #e2e8f0; font-size: 15px; }

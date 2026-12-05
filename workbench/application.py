@@ -2452,10 +2452,13 @@ def _resolve_startup_mode() -> str:
             return "mini"
         if arg == "--mode" and idx + 1 < len(sys.argv):
             cand = sys.argv[idx + 1].strip().lower()
-            if cand in {"workbench", "lite", "mini"}:
-                return cand
-    saved = setting_get("ui_mode", DEFAULT_UI_MODE).strip().lower()
-    return saved if saved in {"workbench", "lite", "mini"} else "workbench"
+            if cand == "mini":
+                return "mini"
+            if cand in {"workbench", "lite"}:
+                return "lite"
+    # Pure Lite edition shares pelican.db with full Workbench; never inherit "workbench" (1460x920) size!
+    saved = setting_get("lite_ui_mode", DEFAULT_UI_MODE).strip().lower()
+    return "mini" if saved == "mini" else "lite"
 
 
 def _apply_webview_geometry(mode: str) -> None:
@@ -2469,18 +2472,16 @@ def _apply_webview_geometry(mode: str) -> None:
             if displays:
                 m0 = displays[0]
                 webview_window.move(int(m0["right"]) - 442, int(m0["bottom"]) - 396)
-        elif mode == "lite":
+        else:
             webview_window.resize(980, 620)
             webview_window.on_top = setting_get("window_on_top", "0") == "1"
-        else:
-            webview_window.resize(1460, 920)
-            webview_window.on_top = False
 
 
 def open_ui(initial_mode: str | None = None) -> bool:
     global webview_window
-    mode = initial_mode or _resolve_startup_mode()
-    path = "/mini" if mode == "mini" else ("/lite" if mode == "lite" else "/")
+    raw_mode = initial_mode or _resolve_startup_mode()
+    mode = "mini" if raw_mode == "mini" else "lite"
+    path = "/mini" if mode == "mini" else "/"
     url = f"http://127.0.0.1:{PORT}{path}"
     if webview:
         if webview_window:
@@ -2492,16 +2493,16 @@ def open_ui(initial_mode: str | None = None) -> bool:
                 webview_window.bring_to_front()
             return False
         try:
-            win_w, win_h = (420, 350) if mode == "mini" else ((980, 620) if mode == "lite" else (1460, 920))
+            win_w, win_h = (420, 350) if mode == "mini" else (980, 620)
             pin_top = True if mode == "mini" else (setting_get("window_on_top", "0") == "1")
             webview_window = webview.create_window(
-                "鹈鹕办公桌宠" if mode in {"lite", "mini"} else "鹈鹕工作台",
+                "鹈鹕办公桌宠",
                 url,
                 width=win_w,
                 height=win_h,
-                min_size=(240, 260),
+                min_size=(340, 290),
                 on_top=pin_top,
-                background_color="#13293a" if mode in {"lite", "mini"} else "#eef4f8",
+                background_color="#13293a",
             )
 
             def on_closing():
@@ -2857,18 +2858,12 @@ def patch_equipment(item: EquipmentPatch):
             if row["pelican_id"] and row["pelican_id"] != target_pelican:
                 raise HTTPException(409, "该鹈鹕与当前服装不匹配")
         elif slot == "pelican":
-            # Auto-align outfit when switching to a pelican whose default outfit differs from a locked outfit
-            cur_outfit_row = conn.execute(
-                "SELECT id, pelican_id FROM outfits WHERE id=(SELECT item_id FROM equipment WHERE slot='outfit')"
-            ).fetchone()
-            if cur_outfit_row and cur_outfit_row["pelican_id"] and cur_outfit_row["pelican_id"] != item.item_id:
-                preferred_outfit = row["outfit_id"] or "default"
-                compat = conn.execute("SELECT id FROM outfits WHERE id=?", (preferred_outfit,)).fetchone()
-                if compat:
-                    conn.execute(
-                        "INSERT INTO equipment(slot,item_type,item_id,updated_at) VALUES('outfit','outfit',?,?) ON CONFLICT(slot) DO UPDATE SET item_id=excluded.item_id,updated_at=excluded.updated_at",
-                        (preferred_outfit, now),
-                    )
+            # Explicitly choosing a Pelican skin always resets any overriding costume back to 'default'
+            # so the user immediately sees the newly selected Pelican character!
+            conn.execute(
+                "INSERT INTO equipment(slot,item_type,item_id,updated_at) VALUES('outfit','outfit','default',?) ON CONFLICT(slot) DO UPDATE SET item_id='default',updated_at=excluded.updated_at",
+                (now,),
+            )
         storage_slot = ("decoration:" + item.item_id) if slot == "decoration" else slot
         conn.execute(
             "INSERT INTO equipment(slot,item_type,item_id,updated_at) VALUES(?,?,?,?) ON CONFLICT(slot) DO UPDATE SET item_type=excluded.item_type,item_id=excluded.item_id,updated_at=excluded.updated_at",
@@ -3849,9 +3844,10 @@ def api_window_mode(item: WindowModeIn):
     if mode not in {"workbench", "lite", "mini"}:
         raise HTTPException(400, "不支持的界面模式")
     setting_set("ui_mode", mode)
+    setting_set("lite_ui_mode", "mini" if mode == "mini" else "lite")
     url_path = "/mini" if mode == "mini" else ("/lite" if mode == "lite" else "/workbench")
     if webview_window is not None:
-        _apply_webview_geometry(mode)
+        _apply_webview_geometry("mini" if mode == "mini" else "lite")
     sse_bus.publish("settings", {"ui_mode": mode})
     return {"ok": True, "mode": mode, "url": url_path}
 
@@ -3864,10 +3860,11 @@ def api_window_show(mode: str | None = None):
     if webview_window is not None:
         with suppress(Exception):
             if target_mode:
-                setting_set("ui_mode", target_mode)
-                path = "/mini" if target_mode == "mini" else "/"
+                eff_mode = "mini" if target_mode == "mini" else "lite"
+                setting_set("lite_ui_mode", eff_mode)
+                path = "/mini" if eff_mode == "mini" else "/"
                 webview_window.load_url(f"http://127.0.0.1:{PORT}{path}")
-                _apply_webview_geometry(target_mode)
+                _apply_webview_geometry(eff_mode)
             webview_window.show()
             webview_window.restore()
             webview_window.bring_to_front()

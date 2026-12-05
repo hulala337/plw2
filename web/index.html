@@ -240,9 +240,9 @@
       <button type="button" class="dock-btn icon-only" id="openSettingsBtn" title="偏好与隐私设置">⚙</button>
     </nav>
 
-    <!-- 弹出层 A：录入标签贴纸浮窗 -->
+    <!-- 弹出层 A：录入 / 编辑 / 筛选标签贴纸浮窗 -->
     <div class="floating-popover hidden" id="tagPopover">
-      <div class="pop-head"><b>🏷️ 新增办公贴纸标签</b><button type="button" class="pop-close" data-close="tagPopover">×</button></div>
+      <div class="pop-head"><b id="tagPopoverTitle">🏷️ 新增办公贴纸标签</b><button type="button" class="pop-close" data-close="tagPopover">×</button></div>
       <form id="tagForm" class="pop-form">
         <input id="tagInput" maxlength="120" placeholder="输入灵感、待办或备忘，回车贴到墙上…" autocomplete="off">
         <div class="color-swatches" id="tagColorSwatches">
@@ -256,10 +256,17 @@
             <option value="待办">📌 待办</option>
             <option value="备忘">📝 备忘</option>
           </select>
-          <button type="submit" class="pop-submit">贴上去</button>
+          <button type="button" class="pop-cancel-btn hidden" id="tagCancelEditBtn">取消</button>
+          <button type="submit" class="pop-submit" id="tagSubmitBtn">贴上去</button>
         </div>
       </form>
-      <small class="pop-tip">💡 鼠标移到贴纸上自动放大阅读，可拖拽位置，或一键转为定时提醒。</small>
+      <div class="tag-filter-row" id="tagFilterRow" aria-label="墙面贴纸分组筛选">
+        <button type="button" class="filter-chip active" data-group-filter="all">全部贴纸</button>
+        <button type="button" class="filter-chip" data-group-filter="灵感">💡 灵感</button>
+        <button type="button" class="filter-chip" data-group-filter="待办">📌 待办</button>
+        <button type="button" class="filter-chip" data-group-filter="备忘">📝 备忘</button>
+      </div>
+      <small class="pop-tip">💡 悬停贴纸可放大阅读、✎ 编辑、拖拽排布，或一键转为定时提醒。</small>
     </div>
 
     <!-- 弹出层 B：设置提醒浮窗 -->
@@ -296,7 +303,7 @@
         <div class="drawer-tabs" id="drawerTabs">
           <button type="button" class="active" data-dtab="scenes">场景</button>
           <button type="button" data-dtab="pelicans">造型</button>
-          <button type="button" data-dtab="decorations">摆件</button>
+          <button type="button" data-dtab="decorations" id="decorTabBtn">摆件</button>
           <button type="button" data-dtab="extras">配饰/特效</button>
           <button type="button" data-dtab="medals">徽章/鱼篓</button>
         </div>
@@ -307,7 +314,7 @@
         <div class="dtab-pane hidden" id="dtab-pelicans"><div class="card-grid" id="growthPelicans"></div></div>
         <div class="dtab-pane hidden" id="dtab-decorations"><div class="card-grid" id="growthDecorations"></div></div>
         <div class="dtab-pane hidden" id="dtab-extras">
-          <small class="pane-label">头饰与穿搭配件（装备后同步展示于桌宠身旁）</small>
+          <small class="pane-label">头饰与穿搭配件（装备后实时贴合穿戴于小鹈鹕身上）</small>
           <div class="card-grid" id="growthAccessories"></div>
           <small class="pane-label" style="margin-top:10px;">主题服装</small>
           <div class="chip-grid" id="growthOutfits"></div>
@@ -330,6 +337,7 @@
         <label class="set-row"><span>登录 Windows 自动运行</span><input type="checkbox" id="autostartSettings"></label>
         <label class="set-row"><span>同步本地实时天气光影</span><input type="checkbox" id="weatherEnabled"></label>
         <label class="set-row"><span>提醒与交互提示音效</span><input type="checkbox" id="soundsEnabled"></label>
+        <label class="set-row"><span>敲键悬浮气泡特效</span><input type="checkbox" id="keyBubblesToggle"></label>
         <label class="set-row"><span>休息判定阈值</span>
           <select id="idleSeconds">
             <option value="60">1 分钟无输入</option>
@@ -352,6 +360,12 @@
         </label>
       </div>
       <div class="set-privacy-note">🔒 仅本地统计键鼠次数与分类，绝不记录输入文字、窗口标题或网址。</div>
+      <div class="export-range-row" id="exportRangeRow" aria-label="统计导出时间范围">
+        <span style="font-size:9.5px;color:#94a3b8;">导出范围：</span>
+        <button type="button" class="filter-chip active" data-export-range="today">今日</button>
+        <button type="button" class="filter-chip" data-export-range="week">近 7 天</button>
+        <button type="button" class="filter-chip" data-export-range="month">近 30 天</button>
+      </div>
       <div class="set-actions">
         <a class="mini-btn" id="csvExportLink" href="/api/export/csv?range=today" download>导出 CSV</a>
         <a class="mini-btn" id="xlsxExportLink" href="/api/export/xlsx?range=today" download>导出 Excel</a>

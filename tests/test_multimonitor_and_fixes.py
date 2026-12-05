@@ -198,12 +198,20 @@ class TestMultiMonitorAndFunctionalFixes(unittest.TestCase):
         self.assertEqual(w1["outfit"], "captain_coat")
         self.assertEqual(w1["visual_pelican_skin"], "captain_pelican")
 
-        # Switching to scholar_pelican and then back to 'default' outfit must NOT fail with HTTP 409!
+        # Switching to scholar_pelican immediately clears overriding costume so visual_pelican_skin updates at once!
         self.assertEqual(self.client.patch("/api/equipment", json={"slot": "pelican", "item_id": "scholar_pelican"}).status_code, 200)
+        w_immediate = self.client.get("/api/world").json()
+        self.assertEqual(w_immediate["outfit"], "default")
+        self.assertEqual(w_immediate["visual_pelican_skin"], "scholar_pelican")
         eq_def = self.client.patch("/api/equipment", json={"slot": "outfit", "item_id": "default"})
         self.assertEqual(eq_def.status_code, 200)
         w2 = self.client.get("/api/world").json()
         self.assertEqual(w2["visual_pelican_skin"], "scholar_pelican")
+
+        # Pure Lite edition must never inherit stale 'workbench' ui_mode from a shared pelican.db
+        app_mod.setting_set("ui_mode", "workbench")
+        app_mod.setting_set("lite_ui_mode", "lite")
+        self.assertEqual(app_mod._resolve_startup_mode(), "lite")
 
         for state_mode in ("thinking", "coffee", "happy", "sleepy", "greeting", "celebrating", "focused", "tired"):
             rm = self.client.post("/api/pet/mood", json={"mode": state_mode, "duration_seconds": 30})

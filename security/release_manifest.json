@@ -2,23 +2,23 @@
   "files": [
     {
       "path": "VERSION.txt",
-      "sha256": "4496424ae13635fdf8986a6f7968a34b0765f8e56f142c8950124fa702644419"
+      "sha256": "f92cd9b6c3452407f4e231b48df03a4cf4ee9fc3d84f6bd6fad1140fea6c7e27"
     },
     {
       "path": "web/index.html",
-      "sha256": "3bf7e2f3e266f6b7f13cfe0f4f0a341f58191e28aaefeb8b05ab24039318c3eb"
+      "sha256": "9e97b7bdbc13149089ee8a33f78989fe0bfd24a350aaa43ef76fbef303637a48"
     },
     {
       "path": "web/assets/app.js",
-      "sha256": "9d1641449c5c166b4cc53d3936879026bcc0fef92e59f03ac2f856e8b2bdac64"
+      "sha256": "66d1ea9998cac6a4a07ade2415512a54f7abe86cf4b97f8130756e440e28d5d1"
     },
     {
       "path": "web/assets/style.css",
-      "sha256": "8a7bc3bb3f1ffceb345954e02a133c0ff60cef9a6e9e17b4cca11f011ec5da49"
+      "sha256": "2f3e05e33b6d3f3cd691e4d01bae2cafe48b724b328c162993e573a4c080f973"
     },
     {
       "path": "web/assets/studio-atmosphere.js",
-      "sha256": "f808f278ac84d9443310107e6fb7116ec6528f5e4f5a30fc00c20298a68a7f8a"
+      "sha256": "88be96cddf9153d54eec49b101f3e439bb282a3e80e4d96fec46232cc2a5f808"
     },
     {
       "path": "web/assets/studio-atmosphere.css",
@@ -30,11 +30,11 @@
     },
     {
       "path": "web/mini.html",
-      "sha256": "bc974c63fb7827f06b72a05797b2116c8c24b3dbedacb55c9c553fe8135c0ed7"
+      "sha256": "6c57c03ac00fb197e58c27767b0e34ead3b0415348e3840e974ac3c05ca7b57e"
     },
     {
       "path": "web/assets/mini-pet.js",
-      "sha256": "8b5f3eb747ba0c4aa12f5372946fe88d77e9b444313296fc389428c3677557b9"
+      "sha256": "6fac55cadcd1b16416cd03447952022b5bf2849a850e5e697134ba275ade7d63"
     },
     {
       "path": "web/assets/mini-pet.css",
@@ -44,5 +44,5 @@
   "format": 1,
   "product": "Pelican Workbench",
   "publisher": "TF7Z-XY",
-  "version": "3.9.0"
+  "version": "3.9.1"
 }
