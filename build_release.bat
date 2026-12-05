@@ -29,7 +29,7 @@ echo ============================================================
 echo  PELICAN WORKBENCH V%VERSION% - RELIABLE WINDOWS RELEASE
 echo ============================================================
 echo [INFO] Version: %VERSION%
-echo [INFO] Build engine: PyInstaller one-file
+echo [INFO] Build engine: PyInstaller onedir (Setup) + onefile (Portable)
 where py >nul 2>&1 || (echo [ERROR] Python Launcher ^(py.exe^) not found. Install Python 3.11/3.12 x64.& goto :fail)
 
 if not exist "%PY%" (
@@ -61,23 +61,29 @@ mkdir "%DIST%" & mkdir "%BUILD%" & mkdir "%RELEASE%"
 echo [4/9] Python syntax check...
 call "%PY%" -m py_compile "%ROOT%\app.py" || goto :fail
 
-echo [5/9] Building one-file Windows EXE...
-call "%PY%" -m PyInstaller --noconfirm --clean --workpath "%BUILD%" "%ROOT%\PelicanWorkbench.spec" || goto :fail
-if not exist "%DIST%\PelicanWorkbench.exe" (
-  echo [ERROR] PyInstaller did not produce PelicanWorkbench.exe.
+echo [5/9] Building fast cold-start onedir bundle for Setup...
+set "PELICAN_BUNDLE_MODE=onedir"
+call "%PY%" -m PyInstaller --noconfirm --clean --workpath "%BUILD%-onedir" "%ROOT%\PelicanWorkbench.spec" || goto :fail
+if not exist "%DIST%\PelicanWorkbench\PelicanWorkbench.exe" (
+  echo [ERROR] PyInstaller onedir did not produce PelicanWorkbench.exe.
   goto :fail
 )
 
 echo [6/9] Running packaged self-test...
-"%DIST%\PelicanWorkbench.exe" --self-test
+"%DIST%\PelicanWorkbench\PelicanWorkbench.exe" --self-test --headless
 if errorlevel 1 (
   echo [ERROR] Packaged EXE self-test failed.
   goto :fail
 )
+
+echo [6b/9] Building single-file Portable EXE...
+set "PELICAN_BUNDLE_MODE=onefile"
+call "%PY%" -m PyInstaller --noconfirm --clean --workpath "%BUILD%-onefile" "%ROOT%\PelicanWorkbench.spec" || goto :fail
 if not exist "%DIST%\PelicanWorkbench.exe" (
-  echo [ERROR] Packaged executable disappeared after self-test.
+  echo [ERROR] PyInstaller onefile did not produce PelicanWorkbench.exe.
   goto :fail
 )
+copy /y "%DIST%\PelicanWorkbench.exe" "%RELEASE%\PelicanWorkbench_Portable_%VERSION%.exe" >nul
 
 echo [7/9] Optional Authenticode signing...
 if not defined SIGNTOOL for /f "delims=" %%I in ('where signtool.exe 2^>nul') do if not defined SIGNTOOL set "SIGNTOOL=%%I"

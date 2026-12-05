@@ -1010,7 +1010,79 @@ async function loadSettings() {
     if ($('weatherCity')) $('weatherCity').value = s.weather_city || '';
     if ($('workKeywords')) $('workKeywords').value = s.work_keywords || '';
     if ($('slackingKeywords')) $('slackingKeywords').value = s.slacking_keywords || '';
+    if ($('updateStatusLine') && s.version && !state.updateChecked) {
+      $('updateStatusLine').textContent = `当前版本 v${s.version} · 点击检查更新`;
+    }
+    state.onboardingDone = Boolean(s.onboarding_done);
+    if (!state.onboardingDone && !state.onboardingPrompted && !location.search.includes('nosse=1')) {
+      state.onboardingPrompted = true;
+      openStudioOnboarding(0);
+    }
   } catch (_) {}
+}
+
+let _obStep = 0;
+let _latestReleaseUrl = '';
+
+function renderStudioOnboarding() {
+  document.querySelectorAll('#onboardSteps .ob-step').forEach((p, idx) => {
+    p.classList.toggle('hidden', idx !== _obStep);
+  });
+  document.querySelectorAll('#onboardDots i').forEach((d, idx) => {
+    d.classList.toggle('active', idx === _obStep);
+  });
+  if ($('onboardPrevBtn')) $('onboardPrevBtn').style.visibility = _obStep === 0 ? 'hidden' : 'visible';
+  if ($('onboardNextBtn')) $('onboardNextBtn').textContent = _obStep === 2 ? '立即开始 ✓' : '下一步 →';
+}
+
+function openStudioOnboarding(start = 0) {
+  const modal = $('onboardingModal');
+  if (!modal) return;
+  _obStep = start;
+  renderStudioOnboarding();
+  modal.classList.remove('hidden');
+}
+
+async function finishStudioOnboarding() {
+  $('onboardingModal')?.classList.add('hidden');
+  state.onboardingDone = true;
+  try {
+    await fetch('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ onboarding_done: true }),
+    });
+  } catch (_) {}
+}
+
+async function runStudioUpdateCheck(force = false) {
+  const statusEl = $('updateStatusLine');
+  const dlBtn = $('openReleaseBtn');
+  const chkBtn = $('checkUpdateBtn');
+  if (!statusEl) return;
+  if (chkBtn) chkBtn.disabled = true;
+  statusEl.textContent = '正在连接 GitHub 检测最新版本…';
+  try {
+    const r = await fetch(`/api/update-check${force ? '?force=1' : ''}`);
+    const d = await r.json();
+    state.updateChecked = true;
+    if (d.ok) {
+      _latestReleaseUrl = d.release_url || '';
+      if (d.has_update) {
+        statusEl.textContent = `🎉 发现新版本 v${d.latest_version}（当前 v${d.current_version}）`;
+        dlBtn?.classList.remove('hidden');
+      } else {
+        statusEl.textContent = `✓ 已是最新版本 v${d.current_version}`;
+        dlBtn?.classList.add('hidden');
+      }
+    } else {
+      statusEl.textContent = d.message || '当前离线，稍后重试';
+    }
+  } catch (_) {
+    statusEl.textContent = '检查更新失败，请稍后重试';
+  } finally {
+    if (chkBtn) chkBtn.disabled = false;
+  }
 }
 
 async function refreshHealth() {
@@ -1353,6 +1425,27 @@ function bindEvents() {
     const r = await fetch('/api/forget-today', { method: 'POST' });
     if (r.ok) refreshAll();
   };
+  if ($('checkUpdateBtn')) $('checkUpdateBtn').onclick = () => void runStudioUpdateCheck(true);
+  if ($('openReleaseBtn')) {
+    $('openReleaseBtn').onclick = () => {
+      if (!_latestReleaseUrl) return;
+      void fetch('/api/open-external', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: _latestReleaseUrl }),
+      });
+    };
+  }
+  if ($('replayOnboardingBtn')) {
+    $('replayOnboardingBtn').onclick = () => {
+      closeAllOverlays();
+      openStudioOnboarding(0);
+    };
+  }
+  if ($('onboardPrevBtn')) $('onboardPrevBtn').onclick = () => { if (_obStep > 0) { _obStep -= 1; renderStudioOnboarding(); } };
+  if ($('onboardNextBtn')) $('onboardNextBtn').onclick = () => { if (_obStep < 2) { _obStep += 1; renderStudioOnboarding(); } else void finishStudioOnboarding(); };
+  if ($('onboardSkipBtn')) $('onboardSkipBtn').onclick = () => void finishStudioOnboarding();
+  if ($('onboardBackdrop')) $('onboardBackdrop').onclick = () => void finishStudioOnboarding();
 }
 
 function connectSse() {
@@ -1421,4 +1514,7 @@ refreshAll();
 refreshGrowth();
 refreshPetFishing();
 connectSse();
+if (!location.search.includes('nosse=1')) {
+  setTimeout(() => void runStudioUpdateCheck(false), 3600);
+}
 setInterval(() => { if (!document.hidden) refreshAll(); }, 12000);

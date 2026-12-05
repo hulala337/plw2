@@ -146,6 +146,26 @@
       }
     };
   }
+  if ($('miniHideBtn')) {
+    $('miniHideBtn').onclick = () => {
+      void fetch('/api/window/hide', { method: 'POST' });
+    };
+  }
+  const sceneEl = $('scene');
+  if (sceneEl) {
+    sceneEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button') || e.target.closest('.pelican-hit-zone') || e.target.closest('.mini-alert-bar')) return;
+      void fetch('/api/window/start-drag', { method: 'POST' });
+    });
+  }
+  const topbar = document.querySelector('.mini-topbar');
+  if (topbar) {
+    topbar.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button')) return;
+      void switchMode('lite');
+    });
+  }
   $('miniAckBtn').onclick = () => void ackMini('dismiss');
   $('miniSnoozeBtn').onclick = () => void ackMini('snooze');
   if ($('miniBubbleBtn')) {

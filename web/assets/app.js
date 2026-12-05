@@ -619,6 +619,11 @@ async function loadSettings(){
   if($('workKeywords'))$('workKeywords').value=s.work_keywords||'';
   if($('slackingKeywords'))$('slackingKeywords').value=s.slacking_keywords||'';
   if($('idleSeconds'))$('idleSeconds').value=s.idle_seconds;
+  state.onboardingDone=!!s.onboarding_done;
+  if(!state.onboardingDone && !state.onboardingPrompted && !location.search.includes('nosse=1')){
+    state.onboardingPrompted=true;
+    openOnboarding(0);
+  }
 }
 function playUiSound(){if(!soundsEnabled)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.035;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.12);o.stop(c.currentTime+.12);o.onended=()=>c.close();}catch(_e){}}
 window.playStudioChirp=playUiSound;
@@ -902,10 +907,76 @@ async function refreshHealth(){
   }
 }
 
+function setupUpdateAndOnboarding(){
+  let latestUrl='';
+  async function runUpdateCheck(force=false){
+    const txt=$('updateStatusText'), dlBtn=$('openReleaseBtn'), chkBtn=$('checkUpdateBtn');
+    if(!txt)return;
+    if(chkBtn)chkBtn.disabled=true;
+    txt.textContent='正在连接 GitHub Releases 检测版本…';
+    try{
+      const r=await fetch(`/api/update-check${force?'?force=1':''}`);
+      const d=await r.json();
+      if(d.ok){
+        latestUrl=d.release_url||'';
+        if(d.has_update){
+          txt.textContent=`🎉 发现新版本 v${d.latest_version}（当前 v${d.current_version}），点击前往下载覆盖安装即可。`;
+          if(dlBtn)dlBtn.classList.remove('hidden');
+        }else{
+          txt.textContent=`✓ 当前已是最新版本 v${d.current_version}`;
+          if(dlBtn)dlBtn.classList.add('hidden');
+        }
+      }else{
+        txt.textContent=d.message||'当前处于离线状态，稍后再试。';
+      }
+    }catch(_e){
+      txt.textContent='检查更新失败，请检查网络连接后重试。';
+    }finally{
+      if(chkBtn)chkBtn.disabled=false;
+    }
+  }
+  on('checkUpdateBtn','click',()=>void runUpdateCheck(true));
+  on('openReleaseBtn','click',()=>{
+    if(!latestUrl)return;
+    void fetch('/api/open-external',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:latestUrl})});
+  });
+
+  let obIdx=0;
+  const modal=$('onboardingModal');
+  function renderOb(){
+    document.querySelectorAll('#onboardSteps .onboard-pane').forEach((p,i)=>p.classList.toggle('hidden',i!==obIdx));
+    document.querySelectorAll('#onboardDots i').forEach((d,i)=>d.classList.toggle('active',i===obIdx));
+    if($('onboardPrevBtn'))$('onboardPrevBtn').style.visibility=obIdx===0?'hidden':'visible';
+    if($('onboardNextBtn'))$('onboardNextBtn').textContent=obIdx===2?'立即开始 ✓':'下一步 →';
+  }
+  window.openOnboarding=(start=0)=>{
+    if(!modal)return;
+    obIdx=start;
+    renderOb();
+    modal.classList.remove('hidden');
+  };
+  async function finishOb(){
+    if(modal)modal.classList.add('hidden');
+    state.onboardingDone=true;
+    try{await patch('onboarding_done',true);}catch(_e){}
+  }
+  on('onboardPrevBtn','click',()=>{if(obIdx>0){obIdx--;renderOb();}});
+  on('onboardNextBtn','click',()=>{if(obIdx<2){obIdx++;renderOb();}else void finishOb();});
+  on('onboardSkipBtn','click',()=>void finishOb());
+  on('onboardBackdrop','click',()=>void finishOb());
+  on('replayOnboardingBtn','click',()=>window.openOnboarding(0));
+
+  if(!location.search.includes('nosse=1')){
+    setTimeout(()=>void runUpdateCheck(false),3500);
+  }
+}
+
 function connectEventStream(){
-  if(typeof EventSource==='undefined'||location.search.includes('nosse=1'))return;
+  const es=typeof window.__pelicanGetEventSource==='function'
+    ? window.__pelicanGetEventSource()
+    : (typeof EventSource!=='undefined' && !location.search.includes('nosse=1') ? new EventSource('/api/events') : null);
+  if(!es)return;
   try{
-    const es=new EventSource('/api/events');
     es.addEventListener('connected',()=>{state.sseConnected=true;});
     es.addEventListener('todo',()=>{if(!document.hidden)getData(state.range);});
     es.addEventListener('tags',()=>{if(!document.hidden)getData(state.range);});
@@ -945,6 +1016,7 @@ getData();
 getGrowth();
 refreshHealth();
 setupDonation();
+setupUpdateAndOnboarding();
 connectEventStream();
 on('healthRefresh','click',refreshHealth);
 

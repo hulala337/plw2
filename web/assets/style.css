@@ -176,3 +176,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 @keyframes pwDecorIn{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes pwKeyPulse{0%,100%{filter:none}45%{filter:brightness(1.08) drop-shadow(0 0 6px rgba(117,184,232,.22))}}
 @keyframes pwMousePulse{0%,100%{transform:translate(0,0) rotate(-18deg)}45%{transform:translate(7px,-4px) rotate(-18deg)}}
+
+.wb-update-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.onboard-modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center}
+.onboard-backdrop{position:absolute;inset:0;background:rgba(15,28,44,.48);backdrop-filter:blur(5px)}
+.onboard-dialog{position:relative;width:min(460px,calc(100vw - 32px));padding:22px 24px 20px;border-radius:20px;background:#fff;color:#1b3548;box-shadow:0 24px 60px rgba(15,32,50,.28);border:1px solid rgba(27,53,72,.1)}
+.onboard-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.onboard-pane h3{margin:6px 0 8px;font-size:17px;color:#0f2940}
+.onboard-pane p{margin:0;font-size:13px;line-height:1.68;color:#475569}
+.onboard-foot{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding-top:14px;border-top:1px solid rgba(15,23,42,.08)}
+.onboard-dots{display:flex;gap:6px}
+.onboard-dots i{width:8px;height:8px;border-radius:99px;background:#cbd5e1;transition:.2s}
+.onboard-dots i.active{width:22px;background:#0ea5e9}
+.onboard-btns{display:flex;gap:8px;align-items:center}
+.primary-btn{padding:8px 16px;border-radius:10px;background:#0284c7;color:#fff;font-size:12.5px;font-weight:700;border:0;cursor:pointer}
+.primary-btn:hover{background:#0369a1}

@@ -2,19 +2,19 @@
   "files": [
     {
       "path": "VERSION.txt",
-      "sha256": "f92cd9b6c3452407f4e231b48df03a4cf4ee9fc3d84f6bd6fad1140fea6c7e27"
+      "sha256": "fd74ec08ccc3f3a67b174c72d055c4ca09326d3d63156c7c36cc7a6309868774"
     },
     {
       "path": "web/index.html",
-      "sha256": "93e2c22ff7f6865f9fd925896d5797564650b925cc9710e180afab1784bbc417"
+      "sha256": "4dcbd6de0cf072b25f073cff2c16b3d3a887720324a3ec8c6f6fafad762fb982"
     },
     {
       "path": "web/assets/app.js",
-      "sha256": "bf8700593df7ac1dd4e9fc6b1fd3b5d863918cdf9f85f9723aeec21ff431a482"
+      "sha256": "7792f7ac611c7c188ac28c956998f89bdecd9141076efa34577a8518df83993e"
     },
     {
       "path": "web/assets/style.css",
-      "sha256": "0c79bd5364ff322c66669d251fb4d39cda6feb002dc6d5147b4b1fb01379f1ae"
+      "sha256": "ec19c31c3c1ff36180cab4b0914a57aca7223bfe721943c708e770207251b07f"
     },
     {
       "path": "web/assets/studio-atmosphere.js",
@@ -30,27 +30,27 @@
     },
     {
       "path": "web/lite.html",
-      "sha256": "c9a94b31e52c4f2a111df7f4c2658b8ccbe36e7c5816d1960b750f7f113c441d"
+      "sha256": "90107d71024b97a899773309d3c8dec6fa8946ccd414c6e1217996c24f117d95"
     },
     {
       "path": "web/mini.html",
-      "sha256": "bc974c63fb7827f06b72a05797b2116c8c24b3dbedacb55c9c553fe8135c0ed7"
+      "sha256": "c3f34397eff388e4e8efee84cd6effafad39244b10ce33e6a03065dc933eb83d"
     },
     {
       "path": "web/assets/lite-app.js",
-      "sha256": "66d1ea9998cac6a4a07ade2415512a54f7abe86cf4b97f8130756e440e28d5d1"
+      "sha256": "b07f7dbd2fe4ad50e83e412f0043532ed8a1056dc73c90990e017e06bd57da0c"
     },
     {
       "path": "web/assets/lite-style.css",
-      "sha256": "2f3e05e33b6d3f3cd691e4d01bae2cafe48b724b328c162993e573a4c080f973"
+      "sha256": "ed75ac83369269122f5adc266f7a3e6ee85c146628df49d640bbf86efd77be85"
     },
     {
       "path": "web/assets/mini-pet.js",
-      "sha256": "6fac55cadcd1b16416cd03447952022b5bf2849a850e5e697134ba275ade7d63"
+      "sha256": "b49e7abe4fd87ac8a01a98d499f54732b96346c9f44d3bf8c59ab460ad6ec267"
     },
     {
       "path": "web/assets/mini-pet.css",
-      "sha256": "42e4a51f825ba11a9d60981d8fc1fd568cd443b21e16638434fad5d6b9eb7cc2"
+      "sha256": "6b1fc6b63fe9abfcf446e63f70c056ad15fbdf24a4dbd0e5c183635daef4a91b"
     },
     {
       "path": "web/assets/scene-director.js",
@@ -76,5 +76,5 @@
   "format": 1,
   "product": "Pelican Workbench",
   "publisher": "TF7Z-XY",
-  "version": "3.9.1"
+  "version": "4.0.0"
 }

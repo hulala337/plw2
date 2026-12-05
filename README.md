@@ -1,4 +1,4 @@
-# Pelican Workbench V3.9.1
+# Pelican Workbench V4.0.0
 
 **鹈鹕工作台 · TF7Z-XY**
 
@@ -8,10 +8,12 @@ Pelican Workbench 是 Windows 本地工作伴侣与桌面宠物联动工作台�
 
 前往 **[GitHub Releases 最新构建下载页](https://github.com/hulala337/plw2/releases/latest)** 直接下载开箱即用的 Windows 安装包或绿色免安装单文件版（每次仓库 `main` 或 `lite-desktop-pet` 代码更新时，GitHub Actions 会自动重新编译并同步覆盖最新安装包）：
 
-| 版本类型 | 安装包（支持桌面图标 / 开机自启 / 标准卸载） | 绿色免安装便携版（双击即用） | 适用场景 |
+| 版本类型 | 安装包（推荐：`--onedir` 秒开冷启动 / 桌面图标 / 开机自启 / 标准卸载） | 绿色免安装便携版（单文件双击即用） | 适用场景 |
 |---|---|---|---|
-| **完整版（推荐）** | `PelicanWorkbench_Setup_<version>.exe` | `PelicanWorkbench_Portable_<version>.exe` | 含完整数据看板 + 精简办公桌宠 `/lite` + 角落悬浮宠 `/mini` 三模切换 |
-| **精简桌宠版** | `PelicanLitePet_Setup_<version>.exe` | `PelicanLitePet_Portable_<version>.exe` | 去掉多页看板，纯享办公环境桌宠、显示器数据轮播、贴纸墙与提醒互动 |
+| **完整版（推荐）** | `PelicanWorkbench_Setup_<version>.exe` | `PelicanWorkbench_Portable_<version>.exe` | 含完整数据看板 + 精简办公桌宠 `/lite` + 无边框可拖拽迷你宠 `/mini` 三模切换 |
+| **精简桌宠版** | `PelicanLitePet_Setup_<version>.exe` | `PelicanLitePet_Portable_<version>.exe` | 去掉多页看板，纯享仿 KuroCat 办公桌宠、显示器五屏轮播、贴纸墙与提醒互动 |
+
+> **Windows 首次运行提示**：本项目完全开源且由 GitHub Actions 公开透明编译，全部数据 100% 留存本机不上传。因未购买商业 EV 代码签名证书，首次运行安装包若出现 Windows SmartScreen 蓝屏提示，点击 **「更多信息」→「仍要运行」** 即可（也可对照 Release 页面 `SHA256SUMS.txt` 校验或本地自编译）。
 
 ## 产品闭环
 
@@ -93,7 +95,7 @@ Replay 也是行为分类回放，不是屏幕录像。
 1. Windows 安装 Python 3.11/3.12 x64。
 2. 安装 Inno Setup 6。
 3. 双击 `build_release.bat`。
-4. 安装包输出到 `release\\PelicanWorkbench_Setup_3.9.1.exe`。
+4. 安装包输出到 `release\\PelicanWorkbench_Setup_4.0.0.exe`。
 
 构建脚本会创建项目自己的 `.venv`，安装固定版本的 pywebview 与 PyInstaller，执行源码自检与资源完整性检查，然后生成 one-file EXE 并调用 Inno Setup。
 

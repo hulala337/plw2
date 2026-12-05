@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鹈鹕工作台 V3.9 · TF7Z-XY</title>
+<title>鹈鹕工作台 V4.0 · TF7Z-XY</title>
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/art-system.css">
 <link rel="stylesheet" href="/assets/environment.css">
@@ -44,14 +44,14 @@
 
     <div class="side-foot">
       <div class="privacy-chip"><span>●</span> 本地 · 不保存内容</div>
-      <div class="ver">v3.9.1</div>
+      <div class="ver">v4.0.0</div>
     </div>
   </aside>
 
   <main>
     <header class="topbar">
       <div class="top-title">
-        <span class="eyebrow">PELICAN WORKBENCH · V3.9</span>
+        <span class="eyebrow">PELICAN WORKBENCH · V4.0</span>
         <h1>今天，也好好工作。</h1>
         <p>记录工作节奏，不读取工作内容。</p>
       </div>
@@ -417,15 +417,51 @@
           <div id="healthChecks" class="health-checks"><span>正在检查…</span></div>
         </div>
         <div class="panel setting"><b>办公室成长</b><small id="growthTextSettings">继续工作解锁更多家具与场景。</small><div id="settingsUnlocks" class="unlocks large"></div></div>
+        <div class="panel setting update-panel">
+          <div class="setting-head"><div><b>版本更新与使用引导</b><small id="updateStatusText">点击检查 GitHub 最新正式版本（零静默下载、零遥测上报）</small></div></div>
+          <div class="wb-update-actions">
+            <button class="ghost" id="checkUpdateBtn" type="button">🔄 检查更新</button>
+            <button class="ghost hidden" id="openReleaseBtn" type="button">⬇ 前往下载新版</button>
+            <button class="ghost" id="replayOnboardingBtn" type="button">📖 新手引导</button>
+          </div>
+        </div>
         <div class="panel setting donate-card"><div class="setting-icon-row"><img class="setting-art-icon" src="/assets/ui-art/icon-about.webp" alt="" loading="lazy"><div><div class="brand-ribbon">SUPPORT</div><b>支持这个小项目</b><small>如果你觉得鹈鹕工作台有帮助，可以自愿请作者喝杯咖啡。</small></div></div><button class="donate-btn" id="donateBtn">☕ 打赏作者</button></div>
       </div>
     </section>
 
-    <footer><span>Pelican Workbench V3.9 · TF7Z-XY</span><span>本地统计 · 单源低耗 · 隐私优先</span></footer>
+    <footer><span>Pelican Workbench V4.0 · TF7Z-XY</span><span>本地统计 · 单源低耗 · 隐私优先</span></footer>
   </main>
 </div>
 
 <div class="donate-modal hidden" id="donateModal"><div class="donate-backdrop" id="donateBackdrop"></div><div class="donate-dialog"><button class="modal-close" id="donateClose">×</button><div class="brand-ribbon">THANK YOU</div><h3>请鹈鹕喝杯咖啡</h3><p>自愿打赏，完全不影响功能。</p><div class="qr-wrap"><img id="wechatQr" src="/assets/wechat_qr.png" alt="微信收款码"><div id="qrFallback" class="qr-fallback">请将你的微信收款码命名为 <code>wechat_qr.png</code> 放入 <code>web/assets/</code></div></div></div></div>
+
+<div class="onboard-modal hidden" id="onboardingModal" role="dialog" aria-label="首次使用引导">
+  <div class="onboard-backdrop" id="onboardBackdrop"></div>
+  <div class="onboard-dialog">
+    <div class="onboard-head"><span class="brand-ribbon">WELCOME · V4.0</span><button type="button" class="modal-close" id="onboardSkipBtn" title="跳过引导">×</button></div>
+    <div class="onboard-steps" id="onboardSteps">
+      <div class="onboard-pane active" data-ob-step="0">
+        <h3>🐦 实时陪跑 · 100% 本地隐私优先</h3>
+        <p>敲键盘与动鼠标时，小鹈鹕会以 240Hz 弹簧骨骼实时同步敲击与视线；全部统计仅存本机 SQLite，绝不记录输入文字、窗口标题或网址。</p>
+      </div>
+      <div class="onboard-pane hidden" data-ob-step="1">
+        <h3>✨ 桌面互动 · 成长与定时提醒</h3>
+        <p>直接点击小鹈鹕可摸头互动，完成待办和日常专注即可升级 Lv.1–24 解锁 50 项原画场景、造型、摆件与头饰配饰，所有穿戴与桌面书房实时同步。</p>
+      </div>
+      <div class="onboard-pane hidden" data-ob-step="2">
+        <h3>🗕 三模自由切换 · 托盘安静常驻</h3>
+        <p>右上角可一键切至「精简桌宠」或「无边框可拖拽迷你悬浮宠」；关闭窗口默认缩至右下角托盘继续记录，右键托盘可随时切换模式或秒退零卡顿。</p>
+      </div>
+    </div>
+    <div class="onboard-foot">
+      <div class="onboard-dots" id="onboardDots"><i class="active"></i><i></i><i></i></div>
+      <div class="onboard-btns">
+        <button type="button" class="ghost" id="onboardPrevBtn">上一步</button>
+        <button type="button" class="primary-btn" id="onboardNextBtn">下一步 →</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script src="/assets/studio-atmosphere.js"></script>
 <script src="/assets/app.js"></script>

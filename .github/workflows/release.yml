@@ -59,21 +59,22 @@ jobs:
             }
           }
 
-      - name: Build PyInstaller EXE, self-test, and Inno Setup installer
+      - name: Build PyInstaller onedir Setup & onefile Portable, self-test, and Inno Setup installer
         shell: pwsh
         run: |
           $version = (Get-Content VERSION.txt -Raw).Trim()
-          New-Item -ItemType Directory -Force -Path dist, release, build/pyinstaller | Out-Null
+          New-Item -ItemType Directory -Force -Path dist, release, build/pyinstaller-onedir, build/pyinstaller-onefile | Out-Null
 
-          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller PelicanWorkbench.spec
-          if (-not (Test-Path "dist/PelicanWorkbench.exe")) {
-            throw "PyInstaller failed to produce dist/PelicanWorkbench.exe"
+          # 1. Fast cold-start onedir bundle for Inno Setup installer (zero temp-dir unpack & fewer AV false positives)
+          $env:PELICAN_BUNDLE_MODE = "onedir"
+          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller-onedir PelicanWorkbench.spec
+          if (-not (Test-Path "dist/PelicanWorkbench/PelicanWorkbench.exe")) {
+            throw "PyInstaller onedir failed to produce dist/PelicanWorkbench/PelicanWorkbench.exe"
           }
-
-          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_full"
-          & ".\dist\PelicanWorkbench.exe" --self-test --headless
+          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_full_onedir"
+          & ".\dist\PelicanWorkbench\PelicanWorkbench.exe" --self-test --headless
           if ($LASTEXITCODE -ne 0) {
-            throw "Frozen PelicanWorkbench.exe --self-test --headless failed ($LASTEXITCODE)"
+            throw "Frozen onedir PelicanWorkbench.exe --self-test --headless failed ($LASTEXITCODE)"
           }
 
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
@@ -85,6 +86,18 @@ jobs:
           & $iscc "/Qp" "/DMyAppVersion=$version" "installer\PelicanWorkbench.iss"
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup compilation failed ($LASTEXITCODE)"
+          }
+
+          # 2. Single-file portable EXE for zero-install USB/portable use
+          $env:PELICAN_BUNDLE_MODE = "onefile"
+          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller-onefile PelicanWorkbench.spec
+          if (-not (Test-Path "dist/PelicanWorkbench.exe")) {
+            throw "PyInstaller onefile failed to produce dist/PelicanWorkbench.exe"
+          }
+          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_full_onefile"
+          & ".\dist\PelicanWorkbench.exe" --self-test --headless
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frozen onefile PelicanWorkbench.exe --self-test --headless failed ($LASTEXITCODE)"
           }
 
           Copy-Item "dist\PelicanWorkbench.exe" "release\PelicanWorkbench_Portable_$version.exe" -Force
@@ -148,21 +161,22 @@ jobs:
             }
           }
 
-      - name: Build PyInstaller Lite EXE, self-test, and Inno Setup installer
+      - name: Build PyInstaller Lite onedir Setup & onefile Portable, self-test, and Inno Setup installer
         shell: pwsh
         run: |
           $version = (Get-Content VERSION.txt -Raw).Trim()
-          New-Item -ItemType Directory -Force -Path dist, release, build/pyinstaller | Out-Null
+          New-Item -ItemType Directory -Force -Path dist, release, build/pyinstaller-onedir, build/pyinstaller-onefile | Out-Null
 
-          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller PelicanWorkbench.spec
-          if (-not (Test-Path "dist/PelicanLitePet.exe")) {
-            throw "PyInstaller failed to produce dist/PelicanLitePet.exe"
+          # 1. Fast cold-start onedir bundle for Inno Setup installer
+          $env:PELICAN_BUNDLE_MODE = "onedir"
+          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller-onedir PelicanWorkbench.spec
+          if (-not (Test-Path "dist/PelicanLitePet/PelicanLitePet.exe")) {
+            throw "PyInstaller onedir failed to produce dist/PelicanLitePet/PelicanLitePet.exe"
           }
-
-          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_lite"
-          & ".\dist\PelicanLitePet.exe" --self-test --headless
+          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_lite_onedir"
+          & ".\dist\PelicanLitePet\PelicanLitePet.exe" --self-test --headless
           if ($LASTEXITCODE -ne 0) {
-            throw "Frozen PelicanLitePet.exe --self-test --headless failed ($LASTEXITCODE)"
+            throw "Frozen onedir PelicanLitePet.exe --self-test --headless failed ($LASTEXITCODE)"
           }
 
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
@@ -174,6 +188,18 @@ jobs:
           & $iscc "/Qp" "/DMyAppVersion=$version" "installer\PelicanWorkbench.iss"
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup compilation failed ($LASTEXITCODE)"
+          }
+
+          # 2. Single-file portable EXE
+          $env:PELICAN_BUNDLE_MODE = "onefile"
+          python -m PyInstaller --noconfirm --clean --workpath build/pyinstaller-onefile PelicanWorkbench.spec
+          if (-not (Test-Path "dist/PelicanLitePet.exe")) {
+            throw "PyInstaller onefile failed to produce dist/PelicanLitePet.exe"
+          }
+          $env:PELICAN_DATA_DIR = Join-Path $env:RUNNER_TEMP "pelican_selftest_lite_onefile"
+          & ".\dist\PelicanLitePet.exe" --self-test --headless
+          if ($LASTEXITCODE -ne 0) {
+            throw "Frozen onefile PelicanLitePet.exe --self-test --headless failed ($LASTEXITCODE)"
           }
 
           Copy-Item "dist\PelicanLitePet.exe" "release\PelicanLitePet_Portable_$version.exe" -Force
@@ -257,10 +283,11 @@ jobs:
           ### 二、核心特性亮点
 
           1. **100% 本地隐私优先**：仅记录脱敏按键次数与鼠标距离（支持异构 4K/1080p 多显示器 DPI/PPI 校准与物理米数换算），**绝不记录任何键入文本、窗口标题、文件名或 URL**。
-          2. **全链路成长与办公陪伴**：Lv.1–24 共 50 项原画场景/造型/摆件/配饰/特效解锁、专注番茄钟（跨重启续跑）、和纸便签贴纸墙、自然语言/周期提醒、出海捕鱼鱼篓。
-          3. **Ed25519 资源完整性保护**：内置发布清单签名校验，启动时自动验证受保护前端资源完整性。
+          2. **仿 KuroCat 240Hz 弹簧骨骼与真无边框迷你桌宠**：实时同步敲击键帽下陷高亮、无线鼠标滑行、骨骼贴合穿戴配饰；迷你模式支持无边框 Win11 圆角与任意拖拽悬浮。
+          3. **极速冷启动安装架构**：官方 Setup 安装包全面升级为免临时解压目录式封装（\`--onedir\`），显著提升冷启动速度并大幅降低安全软件误报；便携版仍保留单文件即点即用。
+          4. **内置检查更新 & Ed25519 完整性保护**：支持在设置中心一键检测 GitHub 最新版本（零静默下载、零遥测上报），并内置 Ed25519 签名的资源完整性保护与首次使用 3 步引导。
 
-          > **Windows 首次运行提示**：由于未绑定商业 EV 代码签名证书，首次运行安装程序若出现 Windows SmartScreen 提示，请点击 **「更多信息」→「仍要运行」** 即可正常安装（无需管理员权限，默认安全安装于当前用户目录）。
+          > **Windows 首次运行与安全软件放行说明**：本项目完全开源且由 GitHub Actions 云端透明编译，所有统计数据 100% 留存本机不上传。因未购买商业 EV 代码签名证书，首次运行安装程序若出现 Windows SmartScreen 蓝色提示，请点击 **「更多信息」→「仍要运行」** 即可正常安装（无需管理员权限，安装于当前用户目录）；若杀软提示键盘钩子权限，请选择信任放行（或比对下方 SHA-256 校验值 / 拉取源码本地自编译）。
 
           ---
 

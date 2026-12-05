@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鹈鹕办公桌宠 V3.9 · Pelican Studio Pet</title>
+<title>鹈鹕办公桌宠 V4.0 · Pelican Studio Pet</title>
 <link rel="stylesheet" href="/assets/lite-style.css">
 <link rel="stylesheet" href="/assets/studio-atmosphere.css">
 </head>
@@ -373,6 +373,43 @@
         <button type="button" class="mini-btn danger" id="forgetToday">清空今日记录</button>
       </div>
       <div class="set-health" id="healthStatusLine">系统健康检测中…</div>
+      <div class="set-update-box">
+        <span class="set-update-status" id="updateStatusLine">当前版本 v4.0.0 · 点击检查更新</span>
+        <div class="set-update-btns">
+          <button type="button" class="mini-btn" id="checkUpdateBtn">🔄 检查更新</button>
+          <button type="button" class="mini-btn accent hidden" id="openReleaseBtn">⬇ 下载新版</button>
+          <button type="button" class="mini-btn" id="replayOnboardingBtn">📖 引导</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 首次启动 3 步轻量使用引导 -->
+    <div class="studio-onboard hidden" id="onboardingModal" role="dialog" aria-label="首次使用引导">
+      <div class="studio-onboard-backdrop" id="onboardBackdrop"></div>
+      <div class="studio-onboard-card">
+        <div class="pop-head"><b>🐦 欢迎来到鹈鹕办公书房 · V4.0</b><button type="button" class="pop-close" id="onboardSkipBtn" title="跳过引导">×</button></div>
+        <div id="onboardSteps">
+          <div class="ob-step" data-ob-step="0">
+            <h4>1 / 3 · 240Hz 键鼠陪跑 &amp; 本地隐私优先</h4>
+            <p>你敲键盘与移动鼠标时，小鹈鹕会实时在皮质桌垫上同步敲击键帽与滑行鼠标；所有统计仅留存本机 SQLite，绝不保存任何文字、标题或网址。</p>
+          </div>
+          <div class="ob-step hidden" data-ob-step="1">
+            <h4>2 / 3 · 书房互动、贴纸墙与定时提醒</h4>
+            <p>点击小鹈鹕可摸头互动，点击左上角状态胶囊可切换工作/摸鱼/小憩预览；右上角可随时贴上可拖拽可编辑的墙面贴纸，或用自然语言定提醒。</p>
+          </div>
+          <div class="ob-step hidden" data-ob-step="2">
+            <h4>3 / 3 · 无边框迷你桌宠 &amp; 托盘常驻</h4>
+            <p>点击「🗕 迷你」即可切换为无边框可拖拽迷你悬浮窗；关闭窗口默认缩进右下角托盘继续记录，右键托盘可随时切屏或安全零卡顿退出。</p>
+          </div>
+        </div>
+        <div class="ob-foot">
+          <div class="ob-dots" id="onboardDots"><i class="active"></i><i></i><i></i></div>
+          <div class="ob-actions">
+            <button type="button" class="pop-cancel-btn" id="onboardPrevBtn">上一步</button>
+            <button type="button" class="pop-submit" id="onboardNextBtn">下一步 →</button>
+          </div>
+        </div>
+      </div>
     </div>
 
   </div>
