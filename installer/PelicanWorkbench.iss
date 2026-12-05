@@ -24,6 +24,7 @@ DisableProgramGroupPage=yes
 [Files]
 Source: "..\dist\PelicanWorkbench.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\desktop-pet\src-tauri\target\release\PelicanPet.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\desktop-pet\src-tauri\target\release\KuroCat.exe"; DestDir: "{app}"; DestName: "PelicanPet.exe"; Flags: ignoreversion skipifsourcedoesntexist
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon

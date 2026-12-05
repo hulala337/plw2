@@ -62,9 +62,17 @@ from workbench.catalog import (
     UNLOCK_CATALOG as _CATALOG_UNLOCKS,
 )
 from workbench.database import connection_manager
+from workbench.monitors import (
+    calibrate_cursor_step,
+    enumerate_monitors_win32,
+    find_monitor_at,
+    monitor_rect_tuple,
+    normalize_monitor_spec,
+)
 from workbench.pomodoro import pomodoro_timer
 from workbench.progression import level_for_xp
 from workbench.sse import sse_bus
+from workbench.weather import resolve_visual_weather
 
 VERSION = (Path(__file__).resolve().parent.parent / "VERSION.txt").read_text(encoding="utf-8").strip()
 BASE = Path(__file__).resolve().parent.parent
@@ -184,9 +192,11 @@ state = {
     "keys": 0, "text_chars": 0, "backspace": 0, "delete": 0, "enter": 0,
     "space": 0, "left_click": 0, "right_click": 0, "middle_click": 0,
     "scroll_events": 0, "scroll_distance_px": 0.0, "cursor_distance_px": 0.0,
-    "activity_events": 0, "event_seq": 0,
+    "cursor_distance_m": 0.0, "activity_events": 0, "event_seq": 0,
 }
 last_xy: tuple[int, int] | None = None
+last_move_ts: float = 0.0
+last_monitor_spec: dict | None = None
 last_monitor_index: tuple[int, int, int, int] | None = None
 monitor_layout = []
 monitor_layout_signature = ()
@@ -224,7 +234,7 @@ pending = {
     "keys": 0, "text_chars": 0, "backspace": 0, "delete_count": 0,
     "enter_count": 0, "space_count": 0, "left_click": 0, "right_click": 0,
     "middle_click": 0, "scroll_events": 0, "scroll_distance_px": 0.0,
-    "cursor_distance_px": 0.0, "activity_events": 0, "monitor_switches": 0,
+    "cursor_distance_px": 0.0, "cursor_distance_m": 0.0, "activity_events": 0, "monitor_switches": 0,
 }
 pending_time = {"active_seconds": 0.0, "idle_seconds": 0.0}
 tray_icon = None
@@ -265,6 +275,7 @@ class SettingsPatch(BaseModel):
     autostart: bool | None = None
     idle_seconds: int | None = Field(default=None, ge=10, le=3600)
     weather_enabled: bool | None = None
+    weather_city: str | None = Field(default=None, max_length=60)
     desktop_pet: bool | None = None
     sounds_enabled: bool | None = None
     slacking_keywords: str | None = Field(default=None, max_length=600)
@@ -380,6 +391,7 @@ def init_db(force: bool = False) -> None:
             scroll_events INTEGER NOT NULL DEFAULT 0,
             scroll_distance_px REAL NOT NULL DEFAULT 0,
             cursor_distance_px REAL NOT NULL DEFAULT 0,
+            cursor_distance_m REAL NOT NULL DEFAULT 0,
             active_seconds REAL NOT NULL DEFAULT 0,
             idle_seconds REAL NOT NULL DEFAULT 0,
             activity_events INTEGER NOT NULL DEFAULT 0,
@@ -542,6 +554,8 @@ def init_db(force: bool = False) -> None:
         conn.execute("ALTER TABLE daily ADD COLUMN activity_events INTEGER NOT NULL DEFAULT 0")
     if "monitor_switches" not in daily_cols:
         conn.execute("ALTER TABLE daily ADD COLUMN monitor_switches INTEGER NOT NULL DEFAULT 0")
+    if "cursor_distance_m" not in daily_cols:
+        conn.execute("ALTER TABLE daily ADD COLUMN cursor_distance_m REAL NOT NULL DEFAULT 0")
     todo_cols = {r[1] for r in conn.execute("PRAGMA table_info(todos)").fetchall()}
     if "completion_count" not in todo_cols:
         conn.execute("ALTER TABLE todos ADD COLUMN completion_count INTEGER NOT NULL DEFAULT 0")
@@ -565,9 +579,12 @@ def init_db(force: bool = False) -> None:
     today_prefix = date.today().isoformat()
     pomo_total = int(conn.execute("SELECT COUNT(*) AS c FROM progress_events WHERE event_type='pomodoro'").fetchone()["c"] or 0)
     pomo_today = int(conn.execute("SELECT COUNT(*) AS c FROM progress_events WHERE event_type='pomodoro' AND created_at LIKE ?", (today_prefix + "%",)).fetchone()["c"] or 0)
-    pomodoro_timer.hydrate(completed_today=pomo_today, total_completed=pomo_total)
+    pomo_active_row = conn.execute("SELECT value FROM settings WHERE key='pomodoro_active_json'").fetchone()
+    pomo_active_json = str(pomo_active_row["value"]) if pomo_active_row else ""
     conn.commit()
     conn.close()
+    pomodoro_timer.set_persister(lambda raw: setting_set("pomodoro_active_json", raw))
+    pomodoro_timer.hydrate(completed_today=pomo_today, total_completed=pomo_total, active_json=pomo_active_json)
     _schema_initialized_for.add(target)
 
 
@@ -806,23 +823,20 @@ def on_scroll(x, y, dx, dy) -> None:
 
 
 def refresh_monitor_layout(force: bool = False) -> list[dict]:
-    global monitor_layout, monitor_layout_signature, monitor_layout_ts, last_xy, last_monitor_index
+    global monitor_layout, monitor_layout_signature, monitor_layout_ts, last_xy, last_move_ts, last_monitor_spec, last_monitor_index
     if not force and time.time() - monitor_layout_ts < 5:
         return monitor_layout
-    monitors = []
-    try:
-        import win32api as _wapi
-        for index, (_handle, _hdc, rect) in enumerate(_wapi.EnumDisplayMonitors()):
-            left, top, right, bottom = map(int, rect)
-            monitors.append({
-                "index": index, "left": left, "top": top, "right": right, "bottom": bottom,
-                "width": right - left, "height": bottom - top,
-            })
-    except Exception:
-        monitors = []
-    signature = tuple(sorted((m["left"], m["top"], m["right"], m["bottom"]) for m in monitors))
+    monitors = enumerate_monitors_win32(win32api) if win32api is not None else []
+    signature = tuple(
+        sorted(
+            (m["left"], m["top"], m["right"], m["bottom"], int(m.get("effective_dpi", 96)))
+            for m in monitors
+        )
+    )
     if monitor_layout_signature and signature != monitor_layout_signature:
         last_xy = None
+        last_move_ts = 0.0
+        last_monitor_spec = None
         last_monitor_index = None
     monitor_layout = monitors
     monitor_layout_signature = signature
@@ -830,34 +844,54 @@ def refresh_monitor_layout(force: bool = False) -> list[dict]:
     return monitor_layout
 
 
-def monitor_at(x: int, y: int) -> tuple[int, int, int, int] | None:
+def monitor_spec_at(x: int, y: int) -> dict | None:
     layout = refresh_monitor_layout()
-    for m in layout:
-        if m["left"] <= x < m["right"] and m["top"] <= y < m["bottom"]:
-            return (m["left"], m["top"], m["right"], m["bottom"])
+    found = find_monitor_at(layout, x, y, edge_Grace_px=0)
+    if found is not None:
+        return found
     layout = refresh_monitor_layout(force=True)
-    for m in layout:
-        if m["left"] <= x < m["right"] and m["top"] <= y < m["bottom"]:
-            return (m["left"], m["top"], m["right"], m["bottom"])
-    return None
+    return find_monitor_at(layout, x, y, edge_Grace_px=4)
+
+
+def monitor_at(x: int, y: int) -> tuple[int, int, int, int] | None:
+    return monitor_rect_tuple(monitor_spec_at(x, y))
 
 
 def on_move(x, y) -> None:
-    global last_xy, last_monitor_index, listener_last_mouse_event
+    global last_xy, last_move_ts, last_monitor_spec, last_monitor_index, listener_last_mouse_event
     try:
-        listener_last_mouse_event = time.time()
+        now_ts = time.time()
+        listener_last_mouse_event = now_ts
         if pet_source_active():
             return
         xi, yi = int(x), int(y)
-        current_monitor = monitor_at(xi, yi)
+        cur_spec = monitor_spec_at(xi, yi)
+        current_monitor = monitor_rect_tuple(cur_spec)
         if last_xy is not None:
-            dist = math.hypot(xi - last_xy[0], yi - last_xy[1])
-            if math.isfinite(dist) and dist >= 0:
-                payload = {"cursor_distance_px": dist}
-                if last_monitor_index is not None and current_monitor is not None and current_monitor != last_monitor_index:
-                    payload["monitor_switches"] = 1
+            prev_spec = last_monitor_spec
+            if prev_spec is None and last_monitor_index is not None:
+                l0, t0, r0, b0 = last_monitor_index
+                prev_spec = normalize_monitor_spec({"left": l0, "top": t0, "right": r0, "bottom": b0})
+            dist_px, dist_m, switched = calibrate_cursor_step(
+                last_xy,
+                prev_spec,
+                last_move_ts,
+                (xi, yi),
+                cur_spec,
+                now_ts,
+            )
+            payload: dict[str, int | float] = {}
+            if dist_px > 0:
+                payload["cursor_distance_px"] = dist_px
+            if dist_m > 0:
+                payload["cursor_distance_m"] = dist_m
+            if switched > 0:
+                payload["monitor_switches"] = switched
+            if payload:
                 queue_input(**payload)
         last_xy = (xi, yi)
+        last_move_ts = now_ts
+        last_monitor_spec = cur_spec
         last_monitor_index = current_monitor
     except Exception:
         return
@@ -941,15 +975,32 @@ def ops_from_row(row) -> int:
 
 
 def longest_focus_for_range(start_day: date, end_day: date) -> int:
-    start_bound = start_day.isoformat() + "T00:00:00"
-    end_bound = (end_day + timedelta(days=1)).isoformat() + "T00:00:00"
+    start_dt = datetime.combine(start_day, datetime.min.time())
+    end_dt = datetime.combine(end_day + timedelta(days=1), datetime.min.time())
+    start_bound = start_dt.isoformat(timespec="seconds")
+    end_bound = end_dt.isoformat(timespec="seconds")
     conn = db()
     rows = conn.execute(
-        "SELECT active_seconds FROM focus_sessions WHERE started_at < ? AND (ended_at IS NULL OR ended_at >= ?)",
+        "SELECT started_at, ended_at, active_seconds FROM focus_sessions WHERE started_at < ? AND (ended_at IS NULL OR ended_at >= ?)",
         (end_bound, start_bound),
     ).fetchall()
     conn.close()
-    return max([int(r["active_seconds"] or 0) for r in rows] or [0])
+    best = 0
+    now_dt = datetime.now()
+    for r in rows:
+        raw_active = int(round(float(r["active_seconds"] or 0)))
+        if raw_active <= 0:
+            continue
+        with suppress(Exception):
+            s_dt = datetime.fromisoformat(str(r["started_at"]))
+            e_dt = datetime.fromisoformat(str(r["ended_at"])) if r["ended_at"] else now_dt
+            clipped_start = max(s_dt, start_dt)
+            clipped_end = min(e_dt, end_dt)
+            overlap = max(0, int(round((clipped_end - clipped_start).total_seconds())))
+            raw_active = min(raw_active, overlap) if s_dt < start_dt or e_dt > end_dt else raw_active
+        if raw_active > best:
+            best = raw_active
+    return best
 
 
 def work_rhythm(total, longest_focus: int) -> int:
@@ -974,7 +1025,7 @@ def fetch_summary(start_day: date, end_day: date):
     fields = [
         "keys", "text_chars", "backspace", "delete_count", "enter_count", "space_count",
         "left_click", "right_click", "middle_click", "scroll_events", "scroll_distance_px",
-        "cursor_distance_px", "active_seconds", "idle_seconds", "activity_events", "monitor_switches",
+        "cursor_distance_px", "cursor_distance_m", "active_seconds", "idle_seconds", "activity_events", "monitor_switches",
     ]
     total = {k: 0 for k in fields}
     by_day = []
@@ -1005,15 +1056,31 @@ def persist_slice(day: str, slice_key: str, category: str, dt: float, events: in
         _bump_mutation_seq()
 
 
-def _close_focus_session(session_id, session_started, session_active, session_last_active, session_events, categories, reason):
+def _close_focus_session(
+    session_id,
+    session_started,
+    session_active,
+    session_last_active,
+    session_events,
+    categories,
+    reason,
+    ended_at_iso: str | None = None,
+):
     if not session_id or not session_started:
         return
-    end_dt = datetime.fromtimestamp(session_last_active or time.time()).isoformat(timespec="seconds")
+    end_dt = ended_at_iso or datetime.fromtimestamp(session_last_active or time.time()).isoformat(timespec="seconds")
+    break_sec = 0 if ended_at_iso else max(0, round(time.time() - (session_last_active or time.time())))
     conn = db()
     conn.execute(
         "UPDATE focus_sessions SET ended_at=?,active_seconds=?,break_seconds=?,event_count=?,categories=?,ended_reason=? WHERE id=?",
-        (end_dt, round(session_active), max(0, round(time.time() - (session_last_active or time.time()))), session_events, ",".join(categories), reason, session_id),
+        (end_dt, round(session_active), break_sec, session_events, ",".join(categories), reason, session_id),
     )
+    # Award idempotent Focus Session XP (+10..+60 XP for >=5m session, +20 XP milestone for >=30m deep session)
+    if session_active >= 300:
+        sess_xp = max(10, min(60, int(round(float(session_active) / 180.0))))
+        award_progress_event(conn, f"session:{session_id}:completed", "focus_session", sess_xp, end_dt)
+        if session_active >= 1800:
+            award_progress_event(conn, f"session:{session_id}:deep30m", "focus_session_milestone", 20, end_dt)
     conn.commit()
     conn.close()
     _bump_mutation_seq()
@@ -1373,6 +1440,44 @@ def _check_due_reminders() -> list[dict]:
     return due_items
 
 
+def rollover_midnight_session(
+    session_id: int | None,
+    session_started: float | None,
+    session_active: float,
+    session_last_active: float | None,
+    session_events: int,
+    categories: list[str],
+    cur_day: str | None = None,
+) -> tuple[int | None, float | None, float, float | None, int, list[str], bool]:
+    """Split an open Focus Session cleanly at local 00:00:00 so yesterday and today never bleed."""
+    target_day = cur_day or today_key()
+    if session_id is None or session_started is None:
+        return session_id, session_started, session_active, session_last_active, session_events, categories, False
+    started_day = datetime.fromtimestamp(session_started).date().isoformat()
+    if started_day == target_day:
+        return session_id, session_started, session_active, session_last_active, session_events, categories, False
+
+    midnight_iso = f"{target_day}T00:00:00"
+    midnight_epoch = datetime.fromisoformat(midnight_iso).timestamp()
+    _close_focus_session(
+        session_id,
+        session_started,
+        session_active,
+        session_last_active,
+        session_events,
+        categories,
+        "midnight_rollover",
+        ended_at_iso=midnight_iso,
+    )
+    conn = db()
+    cur = conn.execute("INSERT INTO focus_sessions(started_at) VALUES(?)", (midnight_iso,))
+    new_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+    _bump_mutation_seq()
+    return new_id, midnight_epoch, 0.0, midnight_epoch, 0, [], True
+
+
 def tracker() -> None:
     global tracker_reset_seq
     prev = time.time()
@@ -1452,6 +1557,27 @@ def tracker() -> None:
                 active_credit = pending_time["active_seconds"]
             if active:
                 eff_ts = last_input_ts if human_active else now
+                cur_day_str = today_key()
+                if session_id is not None and session_started is not None:
+                    (
+                        session_id,
+                        session_started,
+                        session_active,
+                        session_last_active,
+                        session_events,
+                        categories,
+                        rolled,
+                    ) = rollover_midnight_session(
+                        session_id,
+                        session_started,
+                        session_active,
+                        session_last_active,
+                        session_events,
+                        categories,
+                        cur_day=cur_day_str,
+                    )
+                    if rolled:
+                        session_last_db_sync = 0.0
                 if session_id is None:
                     conn = db()
                     cur = conn.execute("INSERT INTO focus_sessions(started_at) VALUES(?)", (datetime.fromtimestamp(eff_ts).isoformat(timespec="seconds"),))
@@ -1773,6 +1899,17 @@ def streak_days() -> int:
     return streak
 
 
+OUTFIT_TO_SKIN_MAP: dict[str, str] = {
+    "coffee_outfit": "coffee_pelican",
+    "rain_poncho": "raincoat_pelican",
+    "explorer_vest": "explorer_pelican",
+    "scholar_cardigan": "scholar_pelican",
+    "captain_coat": "captain_pelican",
+    "starlight_hoodie": "starlight_pelican",
+    "champion_hoodie": "champion_pelican",
+}
+
+
 def world_payload() -> dict:
     """Return the normalized, data-driven work-world projection consumed by UI."""
     g = growth_payload()
@@ -1785,7 +1922,12 @@ def world_payload() -> dict:
     if selected_scene == "office" and displays["count"] >= 2 and ("scene", "dual_monitor_office") in unlocked:
         effective_scene = "dual_monitor_office"
 
+    selected_pelican = eq.get("pelican", "classic")
+    selected_outfit = eq.get("outfit", "default")
+    visual_pelican_skin = OUTFIT_TO_SKIN_MAP.get(selected_outfit, selected_pelican)
+
     now = datetime.now()
+    now_epoch = time.time()
     hour = now.hour
     if effective_scene == "aurora_night_office":
         time_phase = "night"
@@ -1805,9 +1947,12 @@ def world_payload() -> dict:
         time_phase = "day"
 
     idle_seconds = int(setting_get("idle_seconds", str(IDLE_SECONDS)))
-    recent_input = (last_input_ts > 0 and (time.time() - last_input_ts) <= idle_seconds) or mcp_agent_is_working()
+    since_last_input = (now_epoch - last_input_ts) if last_input_ts > 0 else 999999.0
+    recent_input = (last_input_ts > 0 and since_last_input <= idle_seconds) or mcp_agent_is_working()
     pomo = pomodoro_timer.status()
-    active = bool(active_session()) or (pomo["active"] and pomo["phase"] == "focus")
+    cur_sess = active_session()
+    cur_sess_sec = float(cur_sess.get("live_seconds") or 0.0) if cur_sess else 0.0
+    active = bool(cur_sess) or (pomo["active"] and pomo["phase"] == "focus")
     if pomo["active"] and pomo["phase"] == "break":
         work_state = "resting"
     elif active:
@@ -1818,19 +1963,32 @@ def world_payload() -> dict:
         work_state = "resting"
 
     weather_enabled = setting_get("weather_enabled", "1") != "0"
+    weather_city = setting_get("weather_city", "").strip()
     desktop_pet = setting_get("desktop_pet", "1") != "0"
     window_on_top = setting_get("window_on_top", "0") == "1"
     ui_mode = setting_get("ui_mode", DEFAULT_UI_MODE)
     daily_active = float(fetch_summary(date.today(), date.today())[0].get("active_seconds", 0))
     slacking_today = 0.0
     recent_todo = False
+    recent_fish_joy = False
+    recent_coffee_pause = False
     fired_reminders: list[dict] = []
     latest_slice_cat = ""
     with suppress(Exception):
         conn = db()
+        iso_90s = (now - timedelta(seconds=90)).isoformat(timespec="seconds")
+        iso_5m = (now - timedelta(minutes=5)).isoformat(timespec="seconds")
         recent_todo = conn.execute(
             "SELECT 1 FROM todos WHERE done=1 AND completed_at>=? LIMIT 1",
-            ((datetime.now() - timedelta(seconds=90)).isoformat(),),
+            (iso_90s,),
+        ).fetchone() is not None
+        recent_fish_joy = conn.execute(
+            "SELECT 1 FROM progress_events WHERE event_type IN ('pet_fishing_catch','pet_pelican_feed','pomodoro') AND created_at>=? LIMIT 1",
+            (iso_90s,),
+        ).fetchone() is not None
+        recent_coffee_pause = conn.execute(
+            "SELECT 1 FROM focus_sessions WHERE ended_at IS NOT NULL AND ended_at>=? AND active_seconds>=600 LIMIT 1",
+            (iso_5m,),
         ).fetchone() is not None
         sl_row = conn.execute(
             "SELECT COALESCE(seconds, 0) AS s FROM app_usage WHERE day=? AND category='slacking'",
@@ -1859,47 +2017,63 @@ def world_payload() -> dict:
                 latest_slice_cat == "slacking"
                 or (
                     last_mouse_activity_ts > 0.0
-                    and (time.time() - last_mouse_activity_ts) <= 18.0
-                    and (last_key_press_ts == 0.0 or (time.time() - last_key_press_ts) >= 32.0)
+                    and (now_epoch - last_mouse_activity_ts) <= 18.0
+                    and (last_key_press_ts == 0.0 or (now_epoch - last_key_press_ts) >= 32.0)
                     and casual_scroll_streak >= 4
                 )
             )
         )
     )
-    if ovr == "resting":
+    if ovr in {"resting", "sleepy", "coffee"}:
         work_state = "resting"
-    elif ovr == "working":
+    elif ovr in {"working", "focused", "thinking"}:
         work_state = "working"
     elif is_slacking_now:
         work_state = "slacking"
 
+    thinking_pause = (
+        active
+        and last_input_ts > 0.0
+        and 18.0 <= since_last_input <= idle_seconds
+        and latest_slice_cat in {"ai_coding", "document", "excel", "ppt", "web"}
+    )
+
     if fired_reminders:
         pelican_state = "reminder_alert"
-    elif ovr == "slacking":
-        pelican_state = "slacking"
-    elif ovr == "resting":
-        pelican_state = "resting"
-    elif ovr == "working":
-        pelican_state = "working"
+    elif ovr != "auto":
+        pelican_state = ovr
     elif recent_todo:
         pelican_state = "celebrating"
     elif pomo["active"] and pomo["phase"] == "break":
-        pelican_state = "resting"
+        pelican_state = "coffee" if (8 <= hour <= 18 or effective_scene == "rainy_cafe_office") else "resting"
     elif is_slacking_now:
         pelican_state = "slacking"
-    elif active and daily_active >= 6 * 3600:
+    elif active and daily_active >= 4 * 3600:
         pelican_state = "tired"
+    elif active and recent_fish_joy:
+        pelican_state = "happy"
+    elif active and 0.0 < daily_active <= 75.0 and recent_input:
+        pelican_state = "greeting"
+    elif thinking_pause:
+        pelican_state = "thinking"
+    elif active and ((pomo["active"] and pomo["phase"] == "focus") or cur_sess_sec >= 900.0):
+        pelican_state = "focused"
     elif active:
         pelican_state = "working"
     elif recent_input:
         pelican_state = "focused"
+    elif hour >= 23 or hour < 6:
+        pelican_state = "sleepy"
+    elif recent_coffee_pause or (visual_pelican_skin == "coffee_pelican" and 8 <= hour <= 18):
+        pelican_state = "coffee"
     else:
         pelican_state = "resting"
     return {
         "scene": effective_scene,
         "selected_scene": selected_scene,
-        "pelican": eq.get("pelican", "classic"),
-        "outfit": eq.get("outfit", "default"),
+        "pelican": selected_pelican,
+        "outfit": selected_outfit,
+        "visual_pelican_skin": visual_pelican_skin,
         "accessory": eq.get("accessory"),
         "decorations": [x["item_id"] for x in g["equipment"] if x["item_type"] == "decoration"],
         "effect": eq.get("effect"),
@@ -1914,6 +2088,7 @@ def world_payload() -> dict:
         "ui_mode": ui_mode,
         "time_phase": time_phase,
         "weather_enabled": weather_enabled,
+        "weather_city": weather_city,
         "weather_source": "local_visual" if weather_enabled else "disabled",
         "desktop_pet": desktop_pet,
         "pomodoro": pomo,
@@ -1986,9 +2161,9 @@ def startup_enabled() -> bool:
 
 def app_launch_command() -> str:
     exe = Path(sys.executable)
-    script = Path(__file__).resolve()
+    entry_script = (BASE / "app.py").resolve()
     if exe.name.lower().startswith("python"):
-        return f'"{exe}" "{script}" --tray'
+        return f'"{exe}" "{entry_script}" --tray'
     return f'"{exe}" --tray'
 
 
@@ -2258,11 +2433,20 @@ def display_info() -> dict:
         with suppress(Exception):
             import ctypes
             user32 = ctypes.windll.user32
-            monitors = [{
-                "name": "PRIMARY", "left": 0, "top": 0,
-                "right": user32.GetSystemMetrics(0), "bottom": user32.GetSystemMetrics(1),
-                "width": user32.GetSystemMetrics(0), "height": user32.GetSystemMetrics(1),
-            }]
+            monitors = [
+                normalize_monitor_spec(
+                    {
+                        "index": 0,
+                        "name": "PRIMARY",
+                        "primary": True,
+                        "left": 0,
+                        "top": 0,
+                        "right": user32.GetSystemMetrics(0),
+                        "bottom": user32.GetSystemMetrics(1),
+                    },
+                    index_fallback=0,
+                )
+            ]
     current = None
     if last_xy is not None:
         current = monitor_at(last_xy[0], last_xy[1])
@@ -2520,6 +2704,7 @@ def get_settings():
         "autostart": startup_enabled(),
         "idle_seconds": int(setting_get("idle_seconds", str(IDLE_SECONDS))),
         "weather_enabled": weather_on,
+        "weather_city": setting_get("weather_city", ""),
         "desktop_pet": setting_get("desktop_pet", "1") != "0",
         "sounds_enabled": setting_get("sounds_enabled", "0") != "0",
         "slacking_keywords": setting_get("slacking_keywords", ""),
@@ -2544,6 +2729,8 @@ def patch_settings(item: SettingsPatch):
         setting_set("idle_seconds", str(max(30, min(900, int(item.idle_seconds)))))
     if item.weather_enabled is not None:
         setting_set("weather_enabled", "1" if item.weather_enabled else "0")
+    if item.weather_city is not None:
+        setting_set("weather_city", item.weather_city.strip()[:60])
     if item.desktop_pet is not None:
         setting_set("desktop_pet", "1" if item.desktop_pet else "0")
     if item.sounds_enabled is not None:
@@ -2557,6 +2744,13 @@ def patch_settings(item: SettingsPatch):
     payload = get_settings()
     sse_bus.publish("settings", payload)
     return payload
+
+
+@api.get("/api/weather")
+def api_weather(lat: float | None = None, lon: float | None = None, city: str | None = None):
+    weather_on = setting_get("weather_enabled", "1") != "0"
+    eff_city = (city if city is not None else setting_get("weather_city", "")).strip()
+    return resolve_visual_weather(weather_enabled=weather_on, lat=lat, lon=lon, city=eff_city)
 
 
 @api.post("/api/todos")
@@ -2612,7 +2806,7 @@ def delete_todo(todo_id: int):
 
 @api.post("/api/forget-today")
 def forget_today():
-    global last_input_ts, last_xy, last_monitor_index, tracker_reset_seq
+    global last_input_ts, last_xy, last_move_ts, last_monitor_spec, last_monitor_index, tracker_reset_seq
     target = today_key()
     start = target + "T00:00:00"
     end = (date.today() + timedelta(days=1)).isoformat() + "T00:00:00"
@@ -2625,6 +2819,8 @@ def forget_today():
         pending_key_counts.clear()
     last_input_ts = 0.0
     last_xy = None
+    last_move_ts = 0.0
+    last_monitor_spec = None
     last_monitor_index = None
     tracker_reset_seq += 1
     conn = db()
@@ -2632,7 +2828,12 @@ def forget_today():
     conn.execute("DELETE FROM activity_slices WHERE slice_start >= ? AND slice_start < ?", (target, next_day))
     conn.execute("DELETE FROM app_usage WHERE day=?", (target,))
     conn.execute("DELETE FROM key_counts WHERE day=?", (target,))
-    conn.execute("DELETE FROM focus_sessions WHERE started_at < ? AND (ended_at IS NULL OR ended_at >= ?)", (end, start))
+    # Preserve pre-midnight sessions started yesterday by clamping them at 00:00:00 instead of deleting yesterday's history
+    conn.execute(
+        "UPDATE focus_sessions SET ended_at=?, ended_reason=CASE WHEN ended_reason='' THEN 'midnight_rollover' ELSE ended_reason END WHERE started_at < ? AND (ended_at IS NULL OR ended_at > ?)",
+        (start, start, start),
+    )
+    conn.execute("DELETE FROM focus_sessions WHERE started_at >= ? AND started_at < ?", (start, end))
     conn.commit()
     conn.close()
     _bump_mutation_seq()
@@ -2663,15 +2864,15 @@ def export_csv(range: str = "today"):
     daily, tl, apps, sessions = export_rows(start, end)
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(["类型", "日期/时间", "分类", "秒数", "键盘", "字符数", "左键", "右键", "中键", "滚轮", "光标像素", "活跃秒", "空闲秒", "行为事件", "跨屏次数", "会话分类", "结束原因"])
+    w.writerow(["类型", "日期/时间", "分类", "秒数", "键盘", "字符数", "左键", "右键", "中键", "滚轮", "光标像素", "物理距离(m)", "活跃秒", "空闲秒", "行为事件", "跨屏次数", "会话分类", "结束原因"])
     for r in daily:
-        w.writerow(["daily", r["day"], "", "", r["keys"], r["text_chars"], r["left_click"], r["right_click"], r["middle_click"], r["scroll_events"], round(r["cursor_distance_px"]), round(r["active_seconds"]), round(r["idle_seconds"]), r["activity_events"], r["monitor_switches"], "", ""])
+        w.writerow(["daily", r["day"], "", "", r["keys"], r["text_chars"], r["left_click"], r["right_click"], r["middle_click"], r["scroll_events"], round(r["cursor_distance_px"]), round(float(r["cursor_distance_m"] or 0.0), 2), round(r["active_seconds"]), round(r["idle_seconds"]), r["activity_events"], r["monitor_switches"], "", ""])
     for r in tl:
-        w.writerow(["timeline", r["slice_start"], CATEGORY_LABELS.get(r["category"], r["category"]), r["seconds"], "", "", "", "", "", "", "", "", "", "", "", "", ""])
+        w.writerow(["timeline", r["slice_start"], CATEGORY_LABELS.get(r["category"], r["category"]), r["seconds"], "", "", "", "", "", "", "", "", "", "", "", "", "", ""])
     for r in apps:
-        w.writerow(["usage", r["day"], CATEGORY_LABELS.get(r["category"], r["category"]), round(r["seconds"]), "", "", "", "", "", "", "", "", "", "", "", "", ""])
+        w.writerow(["usage", r["day"], CATEGORY_LABELS.get(r["category"], r["category"]), round(r["seconds"]), "", "", "", "", "", "", "", "", "", "", "", "", "", ""])
     for r in sessions:
-        w.writerow(["focus_session", r["started_at"], "", round(r["active_seconds"]), "", "", "", "", "", "", "", "", "", "", "", r["categories"], r["ended_reason"]])
+        w.writerow(["focus_session", r["started_at"], "", round(r["active_seconds"]), "", "", "", "", "", "", "", "", "", "", "", "", r["categories"], r["ended_reason"]])
     data = out.getvalue().encode("utf-8-sig")
     return StreamingResponse(io.BytesIO(data), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="pelican_{range}.csv"'})
 
@@ -2684,9 +2885,9 @@ def export_xlsx(range: str = "today"):
     wb = Workbook()
     ws = wb.active
     ws.title = "日报"
-    ws.append(["日期", "键盘", "输入字符数", "鼠标左键", "鼠标右键", "滚轮", "鼠标移动(px)", "活跃(s)", "空闲(s)", "行为事件", "跨屏次数"])
+    ws.append(["日期", "键盘", "输入字符数", "鼠标左键", "鼠标右键", "滚轮", "鼠标移动(px)", "物理距离(m)", "活跃(s)", "空闲(s)", "行为事件", "跨屏次数"])
     for r in daily:
-        ws.append([r["day"], r["keys"], r["text_chars"], r["left_click"], r["right_click"], r["scroll_events"], round(r["cursor_distance_px"]), round(r["active_seconds"]), round(r["idle_seconds"]), r["activity_events"], r["monitor_switches"]])
+        ws.append([r["day"], r["keys"], r["text_chars"], r["left_click"], r["right_click"], r["scroll_events"], round(r["cursor_distance_px"]), round(float(r["cursor_distance_m"] or 0.0), 2), round(r["active_seconds"]), round(r["idle_seconds"]), r["activity_events"], r["monitor_switches"]])
     ws2 = wb.create_sheet("时间轴")
     ws2.append(["时间", "分类", "秒数"])
     for r in tl:
@@ -2735,7 +2936,10 @@ class PetInputPulseIn(BaseModel):
     scroll_events_delta: int = Field(default=0, ge=0, le=5000)
     scroll_distance_px_delta: float = Field(default=0.0, ge=0.0, le=5_000_000.0)
     cursor_distance_px_delta: float = Field(default=0.0, ge=0.0, le=10_000_000.0)
+    cursor_distance_m_delta: float = Field(default=0.0, ge=0.0, le=50_000.0)
     monitor_switches_delta: int = Field(default=0, ge=0, le=500)
+    cursor_x: int | None = None
+    cursor_y: int | None = None
     privacy_active: bool = False
 
 
@@ -2839,9 +3043,13 @@ def pet_status():
                 "id": pelican_id,
                 "name": pelican_name,
                 "outfit": outfit_id,
+                "visual_skin": world_state.get("visual_pelican_skin", pelican_id),
                 "accessory": world_state.get("accessory"),
                 "effect": world_state.get("effect"),
                 "state": world_state.get("pelican_state", "working"),
+                "work_state": world_state.get("work_state", "working"),
+                "slacking_seconds_today": world_state.get("slacking_seconds_today", 0),
+                "fired_reminders": world_state.get("fired_reminders", []),
                 "time_phase": world_state.get("time_phase", "day"),
             },
             "equipment": {
@@ -2889,6 +3097,7 @@ def pet_fishing_status():
 @api.post("/api/pet/input-pulse")
 def pet_input_pulse(item: PetInputPulseIn):
     global pet_input_last_ts, pet_privacy_guard, listener_last_keyboard_event, listener_last_mouse_event
+    global last_xy, last_move_ts, last_monitor_spec, last_monitor_index
     init_db()
     now_epoch = time.time()
     pet_input_last_ts = now_epoch
@@ -2896,6 +3105,19 @@ def pet_input_pulse(item: PetInputPulseIn):
     pet_privacy_guard = bool(item.privacy_active)
     # Single-source handoff: immediately suspend redundant Python pynput hooks while PelicanPet is pulsing
     listeners_suspend_for_pet()
+
+    inferred_switches = 0
+    cur_mon_spec = last_monitor_spec
+    if item.cursor_x is not None and item.cursor_y is not None:
+        cx, cy = int(item.cursor_x), int(item.cursor_y)
+        cur_mon_spec = monitor_spec_at(cx, cy)
+        cur_rect = monitor_rect_tuple(cur_mon_spec)
+        if last_monitor_index is not None and cur_rect is not None and cur_rect != last_monitor_index:
+            inferred_switches = 1
+        last_xy = (cx, cy)
+        last_move_ts = now_epoch
+        last_monitor_spec = cur_mon_spec
+        last_monitor_index = cur_rect
 
     left_clicks = int(item.left_click_delta)
     right_clicks = int(item.right_click_delta)
@@ -2933,9 +3155,18 @@ def pet_input_pulse(item: PetInputPulseIn):
             delta_payload["scroll_distance_px"] = float(item.scroll_distance_px_delta)
         if item.cursor_distance_px_delta > 0:
             listener_last_mouse_event = now_epoch
-            delta_payload["cursor_distance_px"] = float(item.cursor_distance_px_delta)
-        if item.monitor_switches_delta > 0:
-            delta_payload["monitor_switches"] = int(item.monitor_switches_delta)
+            px_delta = float(item.cursor_distance_px_delta)
+            delta_payload["cursor_distance_px"] = px_delta
+            if item.cursor_distance_m_delta > 0:
+                delta_payload["cursor_distance_m"] = float(item.cursor_distance_m_delta)
+            else:
+                ppi = float(cur_mon_spec.get("ppi", 96.0)) if cur_mon_spec else 96.0
+                delta_payload["cursor_distance_m"] = round((px_delta / max(50.0, ppi)) * 0.0254, 6)
+        elif item.cursor_distance_m_delta > 0:
+            delta_payload["cursor_distance_m"] = float(item.cursor_distance_m_delta)
+        eff_switches = max(int(item.monitor_switches_delta), inferred_switches)
+        if eff_switches > 0:
+            delta_payload["monitor_switches"] = eff_switches
         if delta_payload:
             queue_input(**delta_payload)
 
@@ -3097,18 +3328,26 @@ def pet_mcp_sync(item: PetMcpSyncIn):
 @api.post("/api/pet/launch")
 def pet_launch():
     import subprocess
+
     candidates = [
         BASE / "PelicanPet.exe",
         BASE / "KuroCat.exe",
+        BASE / "desktop-pet" / "src-tauri" / "target" / "release" / "PelicanPet.exe",
+        BASE / "desktop-pet" / "src-tauri" / "target" / "release" / "KuroCat.exe",
         BASE / "desktop-pet" / "src-tauri" / "target" / "release" / "kuro-cat-pet.exe",
+        BASE / "desktop-pet" / "src-tauri" / "target" / "release" / "KuroCat",
         BASE / "desktop-pet" / "src-tauri" / "target" / "release" / "kuro-cat-pet",
         BASE.parent / "PelicanPet.exe",
+        BASE.parent / "KuroCat.exe",
     ]
     for exe in candidates:
         if exe.is_file():
             try:
                 creationflags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-                subprocess.Popen([str(exe)], cwd=str(exe.parent), creationflags=creationflags)
+                child_env = os.environ.copy()
+                if PORT:
+                    child_env["PELICAN_WORKBENCH_URL"] = f"http://127.0.0.1:{PORT}"
+                subprocess.Popen([str(exe)], cwd=str(exe.parent), env=child_env, creationflags=creationflags)
                 return {"ok": True, "launched": str(exe.name)}
             except Exception as exc:
                 raise HTTPException(500, f"启动桌宠进程失败: {exc}")
@@ -3351,7 +3590,11 @@ def api_delete_reminder(reminder_id: int):
 def api_set_pet_mood(item: PetMoodOverrideIn):
     global mood_override, mood_override_until
     mode = item.mode.strip().lower()
-    if mode not in {"auto", "working", "slacking", "resting"}:
+    allowed_modes = {
+        "auto", "working", "focused", "thinking", "coffee",
+        "happy", "slacking", "tired", "resting", "sleepy", "greeting", "celebrating",
+    }
+    if mode not in allowed_modes:
         raise HTTPException(400, "不支持的状态模式")
     mood_override = mode
     mood_override_until = 0.0 if mode == "auto" else (time.time() + int(item.duration_seconds))

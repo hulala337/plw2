@@ -212,13 +212,25 @@
 .decor-golden_rod_trophy { right: 13.5%; bottom: 17%; width: 7.5%; height: 22%; }
 .decor-sailor_hat { right: 4.2%; bottom: 6%; width: 7.2%; height: 16%; }
 
-/* Pelican Protagonist States & All 7 Unlockable Skins */
-.office-scene.celebrating .pelican-working { opacity: 0; }
-.office-scene.celebrating .pelican-celebrating-v36 { opacity: 1; }
+/* Pelican Protagonist States (All 10 Behavioral States) & All 7 Unlockable Skins / Outfits */
+.office-scene.celebrating .pelican-working,
+.office-scene.happy .pelican-working,
+.office-scene.greeting .pelican-working { opacity: 0; }
+.office-scene.celebrating .pelican-celebrating-v36,
+.office-scene.happy .pelican-celebrating-v36,
+.office-scene.greeting .pelican-celebrating-v36 { opacity: 1; }
 .office-scene.slacking .pelican-working { opacity: 0; }
 .office-scene.slacking .pelican-slacking { opacity: 1; }
+.office-scene.thinking .pelican-working { opacity: 0; }
+.office-scene.thinking .pelican-thinking-v36 { opacity: 1; }
+.office-scene.coffee .pelican-working,
 .office-scene.scene-coffee .pelican-working { opacity: 0; }
+.office-scene.coffee .pelican-coffee-v36,
 .office-scene.scene-coffee .pelican-coffee-v36 { opacity: 1; }
+.office-scene.sleepy .pelican-working { opacity: 0; }
+.office-scene.sleepy .pelican-resting { opacity: 1; }
+.office-scene.reminder-alert .pelican-working { opacity: 0; }
+.office-scene.reminder-alert .pelican-celebrating-v36 { opacity: 1; }
 
 #scene .pelican-skin-variant {
   position: absolute;
@@ -261,7 +273,8 @@
   opacity: 0;
   transition: opacity 0.3s ease;
 }
-#scene.working .pelican-typing-marks-v36 {
+#scene.working .pelican-typing-marks-v36,
+#scene.focused .pelican-typing-marks-v36 {
   opacity: 0.85;
   animation: typing-pulse 1.8s ease-in-out infinite;
 }
@@ -271,7 +284,8 @@
 }
 
 #scene.tired .pelican { transform: translateY(12px) rotate(2deg) scale(0.98); }
-#scene.resting .pelican { transform: translateY(16px) rotate(3deg) scale(0.97); }
+#scene.resting .pelican,
+#scene.sleepy .pelican { transform: translateY(16px) rotate(3deg) scale(0.97); }
 
 /* Equipped Accessory HUD Pill in Studio */
 .scene-accessory-pill {
@@ -291,11 +305,122 @@
   pointer-events: none;
 }
 
+/* Workbench Studio Washi Stickers & Reminder Alert Banner */
+#scene .scene-bubble {
+  left: 42%;
+  top: 9.5%;
+  z-index: 24;
+}
+#cursorMeters {
+  white-space: nowrap;
+  font-size: 9.5px;
+}
+.wb-sticker-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+}
+.wb-sticker {
+  position: absolute;
+  width: 104px;
+  min-height: 68px;
+  max-height: 78px;
+  padding: 13px 8px 7px;
+  border-radius: 4px 4px 10px 4px;
+  pointer-events: auto;
+  cursor: grab;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  transform: translate(-50%, -50%) rotate(var(--tilt, -2deg)) scale(1);
+  box-shadow: 0 6px 14px rgba(24, 38, 52, 0.2);
+  transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1.15), max-height 0.22s ease, width 0.22s ease, box-shadow 0.22s ease;
+}
+.wb-sticker::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  width: 32px;
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.72);
+}
+.wb-sticker:hover {
+  z-index: 28;
+  width: 158px;
+  max-height: 160px;
+  transform: translate(-50%, -50%) rotate(0deg) scale(1.12);
+  box-shadow: 0 16px 28px rgba(15, 23, 42, 0.3);
+}
+.wb-sticker.yellow { background: linear-gradient(155deg, #fef9c3, #fde047); color: #713f12; }
+.wb-sticker.pink { background: linear-gradient(155deg, #fce7f3, #fbcfe8); color: #831843; }
+.wb-sticker.mint { background: linear-gradient(155deg, #d1fae5, #a7f3d0); color: #064e3b; }
+.wb-sticker.sky { background: linear-gradient(155deg, #e0f2fe, #bae6fd); color: #0c4a6e; }
+.wb-sticker.lavender { background: linear-gradient(155deg, #ede9fe, #ddd6fe); color: #4c1d95; }
+.wb-sticker.done { opacity: 0.7; text-decoration: line-through; }
+.wb-sticker-foot {
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.15);
+  font-size: 9px;
+}
+.wb-sticker:hover .wb-sticker-foot { display: flex; }
+.wb-sticker-foot button {
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 9px;
+  border: 0;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.78);
+  color: inherit;
+}
+
+.wb-reminder-alert {
+  position: absolute;
+  right: 3.5%;
+  bottom: 5.5%;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(440px, 56%);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.95), rgba(30, 41, 59, 0.96));
+  border: 2px solid #fbbf24;
+  color: #fffbeb;
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.42);
+}
+.wb-reminder-alert.hidden { display: none !important; }
+.wb-alert-badge { display: block; font-size: 10px; font-weight: 800; color: #fde047; }
+.wb-alert-main b { font-size: 13px; color: #ffffff; display: block; margin-top: 2px; }
+.wb-alert-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.wb-alert-btns button.sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
+
+.wb-inline-form { display: flex; gap: 5px; align-items: center; }
+.wb-inline-form input { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 9px; border: 1px solid rgba(118, 149, 173, 0.28); font-size: 12px; }
+.wb-mini-select { width: 72px; padding: 6px 4px; border-radius: 9px; border: 1px solid rgba(118, 149, 173, 0.28); font-size: 11px; background: #fff; }
+.wb-pending-rems { margin-top: 7px; display: flex; flex-direction: column; gap: 4px; max-height: 86px; overflow: auto; font-size: 11px; color: #475569; }
+.wb-rem-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px; background: rgba(241, 245, 249, 0.85); }
+.wb-rem-row button { border: 0; background: transparent; color: #ef4444; cursor: pointer; font-size: 11px; padding: 0 4px; }
+.wb-key-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-key-chips span { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; background: rgba(226, 238, 247, 0.72); color: #1e3a5f; }
+.wb-setting-stack { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-setting-stack.col { flex-direction: column; align-items: stretch; min-width: 210px; }
+.wb-setting-input { padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(118, 149, 173, 0.34); font-size: 12px; background: #fff; min-width: 150px; }
+
 /* Ambient Unlockable Effects Overlay (6 Effects) */
 .scene-ambient-fx {
   position: absolute;
   inset: 0;
-  z-index: 12.5;
+  z-index: 12;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.6s ease;

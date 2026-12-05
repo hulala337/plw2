@@ -43,9 +43,10 @@
       const hasAlert = fired.length > 0;
       const pState = hasAlert ? 'reminder_alert' : (w.pelican_state || 'working');
 
-      ['working', 'slacking', 'resting', 'tired', 'celebrating', 'reminder-alert'].forEach((c) => scene.classList.remove(c));
+      ['working', 'focused', 'thinking', 'coffee', 'happy', 'greeting', 'slacking', 'resting', 'sleepy', 'tired', 'celebrating', 'reminder-alert'].forEach((c) => scene.classList.remove(c));
       scene.dataset.time = w.time_phase || 'day';
-      scene.dataset.pelicanSkin = w.pelican || 'classic';
+      scene.dataset.pelicanSkin = w.visual_pelican_skin || w.pelican || 'classic';
+      scene.dataset.outfit = w.outfit || 'default';
       if (w.effect) scene.dataset.effect = w.effect;
       else delete scene.dataset.effect;
 
@@ -70,14 +71,34 @@
           $('miniStateText').textContent = '🐟 快乐摸鱼';
           $('miniDot').className = 'mini-dot slacking';
           $('sceneBubble').textContent = '🐦 吸口珍珠奶茶放松一下～';
-        } else if (pState === 'resting' || w.work_state === 'resting') {
+        } else if (pState === 'sleepy' || pState === 'resting' || w.work_state === 'resting') {
           scene.classList.add('resting');
-          $('miniStateText').textContent = '☾ 休息小憩';
+          $('miniStateText').textContent = pState === 'sleepy' ? '🌙 夜深困倦' : '☾ 休息小憩';
           $('miniDot').className = 'mini-dot resting';
-          $('sceneBubble').textContent = '🐦 安静打个盹，敲键即醒～';
+          $('sceneBubble').textContent = pState === 'sleepy' ? '🐦 夜深啦，早点休息哦～' : '🐦 安静打个盹，敲键即醒～';
+        } else if (pState === 'coffee') {
+          scene.classList.add('coffee');
+          $('miniStateText').textContent = '☕ 咖啡慢享';
+          $('miniDot').className = 'mini-dot resting';
+          $('sceneBubble').textContent = '🐦 抿口热咖啡回回血～';
+        } else if (pState === 'thinking') {
+          scene.classList.add('thinking');
+          $('miniStateText').textContent = '💭 深度思考';
+          $('miniDot').className = 'mini-dot';
+          $('sceneBubble').textContent = '🐦 推敲灵感中，马上就有好点子！';
+        } else if (pState === 'tired') {
+          scene.classList.add('tired');
+          $('miniStateText').textContent = '☕ 略显疲惫';
+          $('miniDot').className = 'mini-dot slacking';
+          $('sceneBubble').textContent = '🐦 连续忙好久啦，起身活动一下吧！';
+        } else if (pState === 'celebrating' || pState === 'happy' || pState === 'greeting') {
+          scene.classList.add('celebrating');
+          $('miniStateText').textContent = pState === 'greeting' ? '👋 开工元气' : '🎉 状态超棒';
+          $('miniDot').className = 'mini-dot';
+          $('sceneBubble').textContent = pState === 'greeting' ? '🐦 新的一天陪你一起冲！' : '🐦 干得漂亮，继续保持节奏！';
         } else {
           scene.classList.add('working');
-          $('miniStateText').textContent = w.ai_coding_active ? '🤖 AI 协同' : '⌨ 专注工作';
+          $('miniStateText').textContent = w.ai_coding_active ? '🤖 AI 协同' : (pState === 'focused' ? '🔥 深度心流' : '⌨ 专注工作');
           $('miniDot').className = 'mini-dot';
           $('sceneBubble').textContent = `🐦 今日已敲 ${Number(s.keys || 0).toLocaleString()} 键，继续加油！`;
         }

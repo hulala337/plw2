@@ -408,9 +408,12 @@ export class KuroCatEngine {
   public syncPelicanWorkbenchState(eq: {
     pelican?: string;
     outfit?: string;
+    visualSkin?: string;
     accessory?: string | null;
     effect?: string | null;
     pomodoroPhase?: 'idle' | 'focus' | 'break';
+    pelicanState?: string;
+    reminderText?: string;
   }): void {
     this.pelican.setWorkbenchEquipment(eq);
     this.wakeAction();

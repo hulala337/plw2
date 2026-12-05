@@ -1,19 +1,39 @@
 /**
- * Pelican Workbench <-> Desktop Pet 双向单源联动桥接器
- * 1. 单源键鼠脱敏脉冲：在 PelicanPet 运行期间接管全局键鼠计数与密码框防偷窥状态，让 Python 端自动挂起重复 pynput 钩子；
- * 2. 双向装扮与番茄钟实时同步：通过 SSE 订阅工作台已装备的鹈鹕造型、配饰、特效及番茄钟状态；
- * 3. 出海捕鱼与大喉囊投喂同步：稀有鱼获实时反向解锁工作台专属桌面藏品。
+ * Pelican Workbench <-> Desktop Pet 双向单源联动桥接器 (V3.8 完整升级版)
+ * 1. 单源键鼠脱敏脉冲 + 多屏异构 DPI/PPI 距离校准：
+ *    - 同步工作台 `/api/display-info` 每块显示器的边界、有效缩放 DPI 与真实物理 PPI；
+ *    - 消除跨屏边缘比例跳变（如 4K <-> 1080p 垂直坐标瞬移）与休眠/锁屏瞬移；
+ *    - 同时上报 96-DPI 归一化逻辑像素、物理滑行米数 (`cursor_distance_m_delta`)、跨屏切换次数 (`monitor_switches_delta`) 与实时光标坐标。
+ * 2. 动态端口自发现：优先读取 Tauri 端 `PELICAN_WORKBENCH_URL` / `%LOCALAPPDATA%/PelicanWorkbench/workbench_port.json`，避免动态端口失联。
+ * 3. 全状态双向同步：装扮、配饰、全部 6 种特效、番茄钟阶段、工作/摸鱼/休息/思考/疲惫及定时提醒夸张响铃状态实时同步。
  */
+
+import { invoke } from '@tauri-apps/api/core';
 
 const DEFAULT_WORKBENCH_PORTS = [8765, 8000, 18765];
 const STORAGE_URL_KEY = 'pelican_workbench_api_url';
+const DEFAULT_DPI = 96.0;
+const METERS_PER_INCH = 0.0254;
 
 export interface WorkbenchEquipmentSync {
   pelican: string;
   outfit: string;
+  visualSkin?: string;
   accessory: string | null;
   effect: string | null;
   pomodoroPhase: 'idle' | 'focus' | 'break';
+  pelicanState?: string;
+  reminderText?: string;
+}
+
+interface MonitorSpec {
+  index: number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  effective_dpi: number;
+  ppi: number;
 }
 
 function isPrintableVk(vk: number): boolean {
@@ -25,6 +45,110 @@ function isPrintableVk(vk: number): boolean {
   );
 }
 
+function sameRect(a: MonitorSpec | null, b: MonitorSpec | null): boolean {
+  if (!a || !b) return false;
+  return a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
+}
+
+function findMonitorAt(monitors: MonitorSpec[], x: number, y: number, gracePx: number = 4): MonitorSpec | null {
+  for (const m of monitors) {
+    if (x >= m.left && x < m.right && y >= m.top && y < m.bottom) {
+      return m;
+    }
+  }
+  if (gracePx > 0 && monitors.length > 0) {
+    let best: MonitorSpec | null = null;
+    let bestD2 = (gracePx + 1) * (gracePx + 1);
+    for (const m of monitors) {
+      const cx = Math.min(Math.max(x, m.left), m.right - 1);
+      const cy = Math.min(Math.max(y, m.top), m.bottom - 1);
+      const d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d2 <= gracePx * gracePx && d2 < bestD2) {
+        best = m;
+        bestD2 = d2;
+      }
+    }
+    return best;
+  }
+  return null;
+}
+
+function decomposeCrossMonitorStep(
+  x0: number,
+  y0: number,
+  monA: MonitorSpec,
+  x1: number,
+  y1: number,
+  monB: MonitorSpec
+): { logicalPx: number; physicalM: number } {
+  const wa = Math.max(1, monA.right - monA.left);
+  const ha = Math.max(1, monA.bottom - monA.top);
+  const wb = Math.max(1, monB.right - monB.left);
+  const hb = Math.max(1, monB.bottom - monB.top);
+
+  const scaleA = DEFAULT_DPI / Math.max(48, monA.effective_dpi || 96);
+  const scaleB = DEFAULT_DPI / Math.max(48, monB.effective_dpi || 96);
+  const avgScale = 0.5 * (scaleA + scaleB);
+
+  const ppiA = Math.max(50, monA.ppi || 96);
+  const ppiB = Math.max(50, monB.ppi || 96);
+  const avgPpi = 0.5 * (ppiA + ppiB);
+
+  const horizRight = monA.right <= monB.left + 8;
+  const horizLeft = monB.right <= monA.left + 8;
+  const vertDown = monA.bottom <= monB.top + 8;
+  const vertUp = monB.bottom <= monA.top + 8;
+
+  if ((horizRight || horizLeft) && !(vertDown || vertUp)) {
+    const perpA = horizRight ? Math.max(0, monA.right - 1 - x0) : Math.max(0, x0 - monA.left);
+    const perpB = horizRight ? Math.max(0, x1 - monB.left) : Math.max(0, monB.right - 1 - x1);
+    const ua = (y0 - monA.top) / ha;
+    const ub = (y1 - monB.top) / hb;
+    const du = Math.abs(ub - ua);
+    const minLogH = Math.min(ha * scaleA, hb * scaleB);
+    const tangLog = Math.min(Math.abs(y1 - y0) * avgScale, du * minLogH);
+    const perpLog = perpA * scaleA + perpB * scaleB + 1.0;
+
+    const minPhysHIn = Math.min(ha / ppiA, hb / ppiB);
+    const tangIn = Math.min(Math.abs(y1 - y0) / avgPpi, du * minPhysHIn);
+    const perpIn = perpA / ppiA + perpB / ppiB + 1.0 / avgPpi;
+    return {
+      logicalPx: Math.hypot(perpLog, tangLog),
+      physicalM: Math.hypot(perpIn, tangIn) * METERS_PER_INCH,
+    };
+  }
+
+  if ((vertDown || vertUp) && !(horizRight || horizLeft)) {
+    const perpA = vertDown ? Math.max(0, monA.bottom - 1 - y0) : Math.max(0, y0 - monA.top);
+    const perpB = vertDown ? Math.max(0, y1 - monB.top) : Math.max(0, monB.bottom - 1 - y1);
+    const ua = (x0 - monA.left) / wa;
+    const ub = (x1 - monB.left) / wb;
+    const du = Math.abs(ub - ua);
+    const minLogW = Math.min(wa * scaleA, wb * scaleB);
+    const tangLog = Math.min(Math.abs(x1 - x0) * avgScale, du * minLogW);
+    const perpLog = perpA * scaleA + perpB * scaleB + 1.0;
+
+    const minPhysWIn = Math.min(wa / ppiA, wb / ppiB);
+    const tangIn = Math.min(Math.abs(x1 - x0) / avgPpi, du * minPhysWIn);
+    const perpIn = perpA / ppiA + perpB / ppiB + 1.0 / avgPpi;
+    return {
+      logicalPx: Math.hypot(perpLog, tangLog),
+      physicalM: Math.hypot(perpIn, tangIn) * METERS_PER_INCH,
+    };
+  }
+
+  const exitAx = Math.min(Math.max(x1, monA.left), monA.right - 1);
+  const exitAy = Math.min(Math.max(y1, monA.top), monA.bottom - 1);
+  const entryBx = Math.min(Math.max(x0, monB.left), monB.right - 1);
+  const entryBy = Math.min(Math.max(y0, monB.top), monB.bottom - 1);
+  const segA = Math.hypot(exitAx - x0, exitAy - y0);
+  const segB = Math.hypot(x1 - entryBx, y1 - entryBy);
+  return {
+    logicalPx: segA * scaleA + segB * scaleB + 1.0,
+    physicalM: (segA / ppiA + segB / ppiB + 1.0 / avgPpi) * METERS_PER_INCH,
+  };
+}
+
 export class WorkbenchBridge {
   private baseUrl: string | null = null;
   private privacyActive = false;
@@ -33,6 +157,9 @@ export class WorkbenchBridge {
   private probePromise: Promise<string | null> | null = null;
   private eventSource: EventSource | null = null;
   private eqListeners: Array<(eq: WorkbenchEquipmentSync) => void> = [];
+
+  private monitors: MonitorSpec[] = [];
+  private lastMonitorRefreshMs = 0;
 
   private pending = {
     keys: 0,
@@ -47,9 +174,13 @@ export class WorkbenchBridge {
     scrollEvents: 0,
     scrollDistancePx: 0,
     cursorDistancePx: 0,
+    cursorDistanceM: 0,
+    monitorSwitches: 0,
   };
   private lastCursorX: number | null = null;
   private lastCursorY: number | null = null;
+  private lastMoveAtMs = 0;
+  private lastMonitor: MonitorSpec | null = null;
 
   constructor() {
     const saved = this.readSavedUrl();
@@ -74,7 +205,6 @@ export class WorkbenchBridge {
 
   private startLifecycle(): void {
     if (typeof window === 'undefined') return;
-    // Keep a lightweight 6s pulse so Workbench knows PelicanPet is alive and keeps redundant pynput hooks suspended
     this.heartbeatTimer = window.setInterval(() => {
       void this.flush(true);
     }, 6000);
@@ -96,23 +226,45 @@ export class WorkbenchBridge {
     }
   }
 
+  private async probeCandidate(candidate: string): Promise<boolean> {
+    try {
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 500);
+      const res = await fetch(`${candidate}/api/health`, { signal: ctrl.signal });
+      window.clearTimeout(timer);
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
   public async resolveUrl(): Promise<string | null> {
     if (this.baseUrl) return this.baseUrl;
     if (this.probePromise) return this.probePromise;
     this.probePromise = (async () => {
+      const candidates: string[] = [];
+      try {
+        const fromTauri = await invoke<string | null>('get_workbench_saved_url');
+        if (fromTauri) candidates.push(fromTauri.replace(/\/+$/, ''));
+      } catch {
+        // Running in plain browser or command unavailable
+      }
+      const saved = this.readSavedUrl();
+      if (saved && !candidates.includes(saved)) candidates.push(saved);
       for (const port of DEFAULT_WORKBENCH_PORTS) {
-        const candidate = `http://127.0.0.1:${port}`;
-        try {
-          const ctrl = new AbortController();
-          const timer = window.setTimeout(() => ctrl.abort(), 500);
-          const res = await fetch(`${candidate}/api/health`, { signal: ctrl.signal });
-          window.clearTimeout(timer);
-          if (res.ok) {
-            this.baseUrl = candidate;
-            return candidate;
+        const std = `http://127.0.0.1:${port}`;
+        if (!candidates.includes(std)) candidates.push(std);
+      }
+      for (const candidate of candidates) {
+        if (await this.probeCandidate(candidate)) {
+          this.baseUrl = candidate;
+          try {
+            window.localStorage.setItem(STORAGE_URL_KEY, candidate);
+          } catch {
+            // Ignore storage errors
           }
-        } catch {
-          // Try next candidate port
+          void this.refreshDisplayTopology(candidate);
+          return candidate;
         }
       }
       return null;
@@ -122,26 +274,54 @@ export class WorkbenchBridge {
     return found;
   }
 
-  public async pullStatusAndConnectSse(): Promise<void> {
-    const url = await this.resolveUrl();
+  private async refreshDisplayTopology(urlOverride?: string): Promise<void> {
+    const now = performance.now();
+    if (now - this.lastMonitorRefreshMs < 4000 && this.monitors.length > 0) return;
+    this.lastMonitorRefreshMs = now;
+    const url = urlOverride || (await this.resolveUrl());
     if (!url) return;
     try {
-      const res = await fetch(`${url}/api/pet/status`);
-      if (res.ok) {
-        const data = await res.json();
-        const eq = data.equipment || {};
-        const pomo = data.pomodoro || {};
-        this.emitEquipment({
-          pelican: String(eq.pelican || data.pelican?.id || 'classic'),
-          outfit: String(eq.outfit || data.pelican?.outfit || 'default'),
-          accessory: eq.accessory ? String(eq.accessory) : null,
-          effect: eq.effect ? String(eq.effect) : null,
-          pomodoroPhase: pomo.active ? (pomo.phase === 'break' ? 'break' : 'focus') : 'idle',
-        });
+      const res = await fetch(`${url}/api/display-info`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.monitors)) {
+        this.monitors = data.monitors.map((m: Record<string, unknown>, idx: number) => ({
+          index: Number(m.index ?? idx),
+          left: Number(m.left ?? 0),
+          top: Number(m.top ?? 0),
+          right: Number(m.right ?? 1920),
+          bottom: Number(m.bottom ?? 1080),
+          effective_dpi: Number(m.effective_dpi ?? 96),
+          ppi: Number(m.ppi ?? 96),
+        }));
       }
     } catch {
       // Non-fatal
     }
+  }
+
+  private parseStatusPayload(data: Record<string, any>): WorkbenchEquipmentSync {
+    const eq = data.equipment || {};
+    const pel = data.pelican || {};
+    const pomo = data.pomodoro || {};
+    const fired = Array.isArray(pel.fired_reminders) ? pel.fired_reminders : [];
+    const hasAlert = fired.length > 0;
+    return {
+      pelican: String(eq.pelican || pel.id || 'classic'),
+      outfit: String(eq.outfit || pel.outfit || 'default'),
+      visualSkin: String(pel.visual_skin || eq.pelican || pel.id || 'classic'),
+      accessory: eq.accessory ? String(eq.accessory) : null,
+      effect: eq.effect ? String(eq.effect) : null,
+      pomodoroPhase: pomo.active ? (pomo.phase === 'break' ? 'break' : 'focus') : 'idle',
+      pelicanState: hasAlert ? 'reminder_alert' : String(pel.state || 'working'),
+      reminderText: hasAlert ? String(fired[0]?.text || '定时提醒时间到！') : '',
+    };
+  }
+
+  public async pullStatusAndConnectSse(): Promise<void> {
+    const url = await this.resolveUrl();
+    if (!url) return;
+    await this.pullStatusOnly();
 
     if (!this.eventSource && typeof EventSource !== 'undefined') {
       try {
@@ -152,9 +332,13 @@ export class WorkbenchBridge {
         };
         es.addEventListener('equipment', refresh);
         es.addEventListener('pomodoro', refresh);
+        es.addEventListener('reminders', refresh);
+        es.addEventListener('reminder_due', refresh);
+        es.addEventListener('tracker_tick', refresh);
         es.onerror = () => {
           es.close();
           this.eventSource = null;
+          this.baseUrl = null;
         };
       } catch {
         this.eventSource = null;
@@ -169,17 +353,9 @@ export class WorkbenchBridge {
       const res = await fetch(`${url}/api/pet/status`);
       if (!res.ok) return;
       const data = await res.json();
-      const eq = data.equipment || {};
-      const pomo = data.pomodoro || {};
-      this.emitEquipment({
-        pelican: String(eq.pelican || data.pelican?.id || 'classic'),
-        outfit: String(eq.outfit || data.pelican?.outfit || 'default'),
-        accessory: eq.accessory ? String(eq.accessory) : null,
-        effect: eq.effect ? String(eq.effect) : null,
-        pomodoroPhase: pomo.active ? (pomo.phase === 'break' ? 'break' : 'focus') : 'idle',
-      });
+      this.emitEquipment(this.parseStatusPayload(data));
     } catch {
-      // Non-fatal
+      this.baseUrl = null;
     }
   }
 
@@ -218,14 +394,52 @@ export class WorkbenchBridge {
   public recordMouseMove(privacyActive: boolean, x: number, y: number): void {
     this.privacyActive = privacyActive;
     if (Number.isFinite(x) && Number.isFinite(y)) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastMonitorRefreshMs > 20000) {
+        void this.refreshDisplayTopology();
+      }
+      let curMon = findMonitorAt(this.monitors, x, y, 0);
+      if (!curMon && this.monitors.length > 0) {
+        void this.refreshDisplayTopology();
+        curMon = findMonitorAt(this.monitors, x, y, 4);
+      }
+
       if (this.lastCursorX !== null && this.lastCursorY !== null && !privacyActive) {
-        const dist = Math.hypot(x - this.lastCursorX, y - this.lastCursorY);
-        if (Number.isFinite(dist) && dist > 0) {
-          this.pending.cursorDistancePx += dist;
+        const rawDist = Math.hypot(x - this.lastCursorX, y - this.lastCursorY);
+        const switched = this.lastMonitor && curMon && !sameRect(this.lastMonitor, curMon) ? 1 : 0;
+        const dtSec = this.lastMoveAtMs > 0 ? Math.max(0, (nowMs - this.lastMoveAtMs) / 1000) : 0.032;
+
+        if (switched > 0) {
+          this.pending.monitorSwitches += 1;
+        }
+
+        // Guard against sleep/wake, lock-screen, or stale anchor jumps after >1.5s inactivity
+        const isStaleJump = this.lastMoveAtMs > 0 && dtSec > 1.5 && (switched > 0 || rawDist > 180);
+        if (!isStaleJump && Number.isFinite(rawDist) && rawDist > 0) {
+          let logicalPx = 0;
+          let physicalM = 0;
+          if (switched > 0 && this.lastMonitor && curMon) {
+            const step = decomposeCrossMonitorStep(this.lastCursorX, this.lastCursorY, this.lastMonitor, x, y, curMon);
+            logicalPx = step.logicalPx;
+            physicalM = step.physicalM;
+          } else {
+            const mon = curMon || this.lastMonitor;
+            const effDpi = mon ? Math.max(48, mon.effective_dpi || 96) : 96;
+            const ppi = mon ? Math.max(50, mon.ppi || 96) : 96;
+            logicalPx = rawDist * (DEFAULT_DPI / effDpi);
+            physicalM = (rawDist / ppi) * METERS_PER_INCH;
+          }
+          const maxPlausible = Math.max(1800, 16000 * Math.min(dtSec > 0 ? dtSec : 0.032, 0.5));
+          if (logicalPx > 0 && logicalPx <= maxPlausible) {
+            this.pending.cursorDistancePx += logicalPx;
+            this.pending.cursorDistanceM += physicalM;
+          }
         }
       }
       this.lastCursorX = x;
       this.lastCursorY = y;
+      this.lastMoveAtMs = nowMs;
+      this.lastMonitor = curMon;
     }
     this.scheduleFlush();
   }
@@ -252,6 +466,7 @@ export class WorkbenchBridge {
       snap.rightClick > 0 ||
       snap.middleClick > 0 ||
       snap.scrollEvents > 0 ||
+      snap.monitorSwitches > 0 ||
       snap.cursorDistancePx >= 4;
     if (!hasActivity && !forceHeartbeat) return;
 
@@ -267,6 +482,8 @@ export class WorkbenchBridge {
     this.pending.scrollEvents = 0;
     this.pending.scrollDistancePx = 0;
     this.pending.cursorDistancePx = 0;
+    this.pending.cursorDistanceM = 0;
+    this.pending.monitorSwitches = 0;
 
     const url = await this.resolveUrl();
     if (!url) return;
@@ -288,11 +505,15 @@ export class WorkbenchBridge {
           scroll_events_delta: snap.scrollEvents,
           scroll_distance_px_delta: Math.round(snap.scrollDistancePx * 10) / 10,
           cursor_distance_px_delta: Math.round(snap.cursorDistancePx * 10) / 10,
+          cursor_distance_m_delta: Math.round(snap.cursorDistanceM * 10000) / 10000,
+          monitor_switches_delta: snap.monitorSwitches,
+          cursor_x: this.lastCursorX !== null ? Math.round(this.lastCursorX) : null,
+          cursor_y: this.lastCursorY !== null ? Math.round(this.lastCursorY) : null,
           privacy_active: this.privacyActive,
         }),
       });
     } catch {
-      // Non-fatal when workbench backend is closed
+      this.baseUrl = null;
     }
   }
 
@@ -334,7 +555,6 @@ export class WorkbenchBridge {
         body: JSON.stringify({
           agent_status: agentStatus,
           agent_summary: summary,
-          privacy_active: this.privacyActive,
           pelican_skin: skin,
         }),
       });

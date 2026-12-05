@@ -206,3 +206,33 @@ body.instant-render *::after {
     drop-shadow(4px 0 12px rgba(251, 146, 60, 0.28))
     drop-shadow(0 14px 20px rgba(20, 28, 42, 0.32));
 }
+
+/* 8. Universal Multi-Frame Rig Steps for All 8 Skins & 10 Behavioral States */
+#scene .pelican .pelican-skin-variant {
+  transform-origin: 50% 88%;
+  transition: transform 0.16s cubic-bezier(0.24, 0.9, 0.32, 1.15), opacity 0.35s ease;
+}
+#scene .pelican.seq-tap-step .pelican-skin-variant {
+  transform: translate3d(calc(var(--px) * 2px), -4px, 0) scale(1.015, 0.988) rotate(-0.9deg);
+}
+#scene .pelican.seq-sip-step .pelican-skin-variant {
+  transform: translate3d(0, -3px, 0) rotate(1.6deg) scale(1.01);
+}
+#scene .pelican.seq-think-step .pelican {
+  transform: rotate(-1.5deg);
+}
+#scene .pelican.seq-think-step .pelican-skin-variant {
+  transform: translate3d(0, -2px, 0) rotate(-2.2deg);
+}
+#scene .pelican.seq-cheer-step .pelican-skin-variant {
+  transform: translate3d(0, -8px, 0) scale(1.025) rotate(1.4deg);
+}
+#scene.reminder-alert .pelican {
+  animation: pelican-alert-jump 0.95s cubic-bezier(0.28, 0.84, 0.42, 1) infinite !important;
+}
+@keyframes pelican-alert-jump {
+  0%, 100% { transform: translateY(0) scale(1.03, 0.97); }
+  22%      { transform: translateY(-20px) rotate(-4deg) scale(0.97, 1.05); }
+  45%      { transform: translateY(-8px) rotate(3deg) scale(1.01, 0.99); }
+  68%      { transform: translateY(-18px) rotate(-2deg) scale(0.98, 1.04); }
+}

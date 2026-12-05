@@ -163,6 +163,19 @@
             <img class="pelican-typing-marks-v36" src="/assets/illustrations/pelican-typing-marks-v36.svg" alt="" draggable="false">
           </div>
 
+          <!-- 工作室和纸贴纸墙与到点提醒响铃浮层（与精简端/迷你端实时互通） -->
+          <div class="wb-sticker-wall" id="wbStickerWall" aria-label="工作室贴纸墙"></div>
+          <div class="wb-reminder-alert hidden" id="wbReminderAlert">
+            <div class="wb-alert-main">
+              <span class="wb-alert-badge">🔔 提醒时间到</span>
+              <b id="wbAlertText">起身活动一下肩膀吧！</b>
+            </div>
+            <div class="wb-alert-btns">
+              <button type="button" class="primary sm" id="wbAckDismiss">✓ 收到啦</button>
+              <button type="button" class="ghost sm" id="wbAckSnooze">💤 5m 后再提醒</button>
+            </div>
+          </div>
+
           <div class="desk-activity-glow"></div>
           <div class="scene-accessory-pill hidden" id="sceneAccessoryBadge"></div>
           <div class="scene-bubble" id="sceneBubble">小鹈鹕，准备好了吗？</div>
@@ -177,6 +190,26 @@
           <form id="todoForm"><input id="todoInput" maxlength="120" placeholder="写一件小事…"><button>＋</button></form>
           <div id="todos" class="rail-todos"></div>
           <div class="rail-done"><small>DONE</small><div id="doneTodos"></div></div>
+        </section>
+
+        <section class="rail-card wb-notes-rail">
+          <div class="rail-head"><div><span class="eyebrow">STICKERS &amp; ALERTS</span><h2>贴纸与定时提醒</h2></div><span class="counter" id="wbRemBadge">0</span></div>
+          <form id="wbTagForm" class="wb-inline-form">
+            <select id="wbTagColor" aria-label="贴纸颜色" class="wb-mini-select">
+              <option value="yellow">🟡 暖黄</option>
+              <option value="mint">🟢 薄荷</option>
+              <option value="sky">🔵 晴空</option>
+              <option value="pink">🌸 樱粉</option>
+              <option value="lavender">🟣 薰衣草</option>
+            </select>
+            <input id="wbTagInput" maxlength="120" placeholder="贴一张墙面灵感贴纸…">
+            <button type="submit" title="贴上工作室墙面">🏷️</button>
+          </form>
+          <form id="wbRemForm" class="wb-inline-form" style="margin-top:6px;">
+            <input id="wbRemInput" maxlength="120" placeholder="如：20分钟后喝水 / 每天15:30站立">
+            <button type="submit" title="创建自然语言或周期提醒">⏰</button>
+          </form>
+          <div id="wbPendingRems" class="wb-pending-rems"></div>
         </section>
 
         <section class="rail-pet">
@@ -202,7 +235,7 @@
         <div class="metric"><span class="metric-icon work">◷</span><small>今日工作</small><b id="active">0h 00m</b></div>
         <div class="metric"><span class="metric-icon key">⌨</span><small>键盘</small><b id="keys">0</b><em>次</em></div>
         <div class="metric"><span class="metric-icon text">A</span><small>输入</small><b id="chars">0</b><em>字</em></div>
-        <div class="metric"><span class="metric-icon mouse">◉</span><small>鼠标</small><b id="cursorDistance">0</b><em>px</em></div>
+        <div class="metric"><span class="metric-icon mouse">◉</span><small>鼠标</small><b id="cursorDistance">0</b><em id="cursorMeters">px</em></div>
         <div class="metric"><span class="metric-icon ops">✦</span><small>操作</small><b id="ops">0</b><em>次</em></div>
         <div class="metric"><span class="metric-icon focus">◎</span><small>专注最长</small><b id="longest">0h 00m</b></div>
         <div class="focus-mini">
@@ -324,7 +357,7 @@
         <div class="tabs"><button class="active" data-range="today">今日</button><button data-range="week">本周</button><button data-range="month">本月</button></div>
       </div>
       <div class="report" id="statsReport"></div>
-      <div class="stats-grid"><div class="panel"><div class="panel-head"><div><span class="eyebrow">TREND</span><h2>工作时长</h2></div></div><div class="trend" id="statsTrend"></div></div><div class="panel export"><div class="export-art-head"><img src="/assets/ui-art/icon-export.webp" alt="" draggable="false" loading="lazy"><div><span class="eyebrow">YOUR DATA</span><h2>导出与隐私</h2></div></div><p>导出的内容只有统计数字、工作分类和 Session，不包含实际输入、窗口标题、URL 或文档正文。</p><div class="export-btns"><a class="primary" id="csv" download>导出 CSV</a><a class="ghost" id="xlsx" download>导出 Excel</a></div></div></div>
+      <div class="stats-grid"><div class="panel"><div class="panel-head"><div><span class="eyebrow">TREND</span><h2>工作时长</h2></div></div><div class="trend" id="statsTrend"></div></div><div class="panel export"><div class="export-art-head"><img src="/assets/ui-art/icon-export.webp" alt="" draggable="false" loading="lazy"><div><span class="eyebrow">YOUR DATA</span><h2>导出与隐私</h2></div></div><p>导出的内容只有统计数字、工作分类和 Session，不包含实际输入、窗口标题、URL 或文档正文。</p><div class="export-btns"><a class="primary" id="csv" download>导出 CSV</a><a class="ghost" id="xlsx" download>导出 Excel</a></div><div class="wb-key-insights"><small class="sub-eyebrow" style="margin-top:14px;display:block;">输入行为细分 &amp; 高频键位分类（不记录文字）</small><div id="statsKeyBreakdown" class="wb-key-chips"></div><div id="statsTopKeys" class="wb-key-chips" style="margin-top:6px;"></div></div></div></div>
     </section>
 
     <!-- 成长中心 -->
@@ -373,7 +406,8 @@
         <div class="panel setting"><b>交互声音</b><small>完成待办或收获鱼获时播放轻柔提示音，默认关闭。</small><label class="switch"><input type="checkbox" id="soundsEnabled"><i></i></label></div>
         <div class="panel setting"><b>离开电脑阈值</b><small>超过多久没有输入，就判定为离开。</small><select id="idleSeconds"><option value="60">1 分钟</option><option value="120">2 分钟</option><option value="180">3 分钟</option><option value="300">5 分钟</option><option value="600">10 分钟</option></select></div>
         <div class="panel setting"><b>显示器与鼠标空间</b><small id="displayInfoSettings">正在识别显示器布局…</small></div>
-        <div class="panel setting"><b>天气场景</b><small>开启后，浏览器会获取当前位置并发送经纬度给 Open-Meteo，仅用于获取天气；关闭后不定位、不联网。</small><label class="switch"><input type="checkbox" id="weatherEnabled"><i></i></label></div>
+        <div class="panel setting"><b>天气场景与城市兜底</b><small>开启后优先定位或按所填城市获取 Open-Meteo 天气；台式机无定位权限时自动免定位兜底，关闭后完全离线。</small><div class="wb-setting-stack"><label class="switch"><input type="checkbox" id="weatherEnabled"><i></i></label><input id="weatherCity" class="wb-setting-input" placeholder="选填城市：如 北京 / 上海" autocomplete="off"></div></div>
+        <div class="panel setting"><b>工作 / 摸鱼分类关键词</b><small>仅在内存中瞬时匹配前台分类，绝不写入任何窗口标题或正文。</small><div class="wb-setting-stack col"><input id="workKeywords" class="wb-setting-input" placeholder="工作词（逗号分隔，如 figma, jira）" autocomplete="off"><input id="slackingKeywords" class="wb-setting-input" placeholder="摸鱼词（逗号分隔，如 bilibili, 游戏）" autocomplete="off"></div></div>
         <div class="panel setting privacy"><div class="setting-icon-row"><img class="setting-art-icon" src="/assets/ui-art/icon-privacy.webp" alt="" loading="lazy"><div><b>隐私中心 <span>✓ 已开启</span></b><small>单源采集与防偷窥保护共享，键盘只记录数量与字符数。</small></div></div><p>✓ 实际输入文字：不保存<br>✓ 密码框输入：自动遮眼暂停计数<br>✓ 窗口标题 / 文件名：不保存<br>✓ URL / 网页正文：不保存<br>✓ 数据库：仅本机</p><button class="ghost" id="forgetToday">删除今天的统计</button></div>
         <div class="panel setting health-panel">
           <div class="setting-head"><div class="setting-icon-row"><img class="setting-art-icon sm" src="/assets/ui-art/icon-health.webp" alt="" loading="lazy"><b>系统健康</b></div><button class="ghost health-refresh" id="healthRefresh" type="button">重新检查</button></div>

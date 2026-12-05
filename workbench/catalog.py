@@ -31,7 +31,7 @@ PELICAN_SEEDS: list[tuple[str, str, int, str, str]] = [
 # Seeded outfits: (id, name, required_level, pelican_id)
 # Note: None pelican_id means universal across any pelican character.
 OUTFIT_SEEDS: list[tuple[str, str, int, str | None]] = [
-    ("default", "基础服装", 1, "classic"),
+    ("default", "基础服装", 1, None),
     ("coffee_outfit", "咖啡围裙", 5, None),
     ("rain_poncho", "暖黄听雨风衣", 7, None),
     ("explorer_vest", "探索观察风衣", 9, None),

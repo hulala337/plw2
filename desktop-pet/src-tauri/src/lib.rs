@@ -4581,6 +4581,32 @@ fn get_app_version() -> String {
 }
 
 #[tauri::command]
+fn get_workbench_saved_url() -> Option<String> {
+    if let Ok(env_url) = std::env::var("PELICAN_WORKBENCH_URL") {
+        let trimmed = env_url.trim().trim_end_matches('/').to_string();
+        if trimmed.starts_with("http://127.0.0.1:") || trimmed.starts_with("http://localhost:") {
+            return Some(trimmed);
+        }
+    }
+    if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+        let port_file = std::path::PathBuf::from(local_app)
+            .join("PelicanWorkbench")
+            .join("workbench_port.json");
+        if let Ok(raw) = std::fs::read_to_string(port_file) {
+            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(url) = val.get("url").and_then(|u| u.as_str()) {
+                    let clean = url.trim().trim_end_matches('/').to_string();
+                    if clean.starts_with("http://127.0.0.1:") || clean.starts_with("http://localhost:") {
+                        return Some(clean);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+#[tauri::command]
 fn get_cached_update_info() -> Option<updater::UpdateInfo> {
     updater::get_cached_update_info()
 }
@@ -10008,6 +10034,7 @@ pub fn run() {
             broadcast_pet_interaction,
             trigger_pet_emotion,
             get_app_version,
+            get_workbench_saved_url,
             update_settings,
             set_autostart_mode,
             open_context_menu,

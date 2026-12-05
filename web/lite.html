@@ -101,7 +101,7 @@
             </div>
             <div class="mon-sub-row">
               <span id="monCharsInfo">输入 0 字</span>
-              <span id="monOpsInfo">操作 0 次</span>
+              <span id="monOpsInfo">操作 0 次 · 跨屏 0 次</span>
             </div>
           </div>
 
@@ -125,6 +125,7 @@
             <div class="mon-sec-label"><span>类型占比 &amp; 7日节奏</span><em id="monRhythmScore">节奏 0</em></div>
             <div class="mon-cat-bars" id="monCatBars"></div>
             <div class="mon-week-bars" id="monWeekBars"></div>
+            <small class="mon-fish-toast" id="monTopKeysLine" style="margin-top:3px;">常用键位统计加载中…</small>
           </div>
 
           <!-- 频道 3：Lv.1-24 成长与出海抛竿 -->
@@ -194,6 +195,7 @@
       <img class="pelican-state pelican-working" src="/assets/illustrations/pelican-working.webp" alt="" draggable="false">
       <img class="pelican-state pelican-slacking" src="/assets/illustrations/pelican-slacking-boba.webp" alt="" draggable="false">
       <img class="pelican-state pelican-thinking" src="/assets/illustrations/pelican-thinking.webp" alt="" draggable="false" loading="lazy">
+      <img class="pelican-state pelican-coffee" src="/assets/illustrations/pelican-coffee.webp" alt="" draggable="false" loading="lazy">
       <img class="pelican-state pelican-celebrating" src="/assets/illustrations/pelican-celebrating.webp" alt="" draggable="false">
       <img class="pelican-state pelican-tired" src="/assets/illustrations/pelican-tired.webp" alt="" draggable="false" loading="lazy">
       <img class="pelican-state pelican-resting" src="/assets/illustrations/pelican-resting.webp" alt="" draggable="false">
@@ -336,6 +338,14 @@
             <option value="180">3 分钟无输入</option>
             <option value="300">5 分钟无输入</option>
           </select>
+        </label>
+        <label class="set-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+          <span>天气城市（选填，台式机无定位时优先使用）</span>
+          <input id="weatherCity" class="rem-time-input" placeholder="如：北京 / 上海 / 深圳（留空则自动识别）" autocomplete="off">
+        </label>
+        <label class="set-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+          <span>自定义工作识别词（逗号分隔，仅内存瞬时匹配）</span>
+          <input id="workKeywords" class="rem-time-input" placeholder="如：jira, figma, 需求文档" autocomplete="off">
         </label>
         <label class="set-row" style="flex-direction:column;align-items:stretch;gap:4px;">
           <span>自定义摸鱼识别词（逗号分隔，仅内存瞬时匹配不落盘）</span>

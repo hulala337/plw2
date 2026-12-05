@@ -1,24 +1,53 @@
-"""Built-in Pomodoro focus companion timer."""
+"""Built-in Pomodoro focus companion timer with SQLite cross-restart persistence."""
 from __future__ import annotations
 
+import json
 import threading
 import time
+from contextlib import suppress
 from datetime import date, datetime
+from typing import Callable
 
 
 class PomodoroTimer:
-    """Thread-safe Pomodoro timer synchronized between Workbench UI and PelicanPet."""
+    """Thread-safe Pomodoro timer synchronized between Workbench UI, SQLite, and PelicanPet."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._phase: str = "idle"  # "idle" | "focus" | "break"
         self._duration_sec: int = 25 * 60
         self._started_mono: float = 0.0
+        self._started_epoch: float = 0.0
         self._started_iso: str | None = None
         self._label: str = "专注冲刺"
         self._completed_day: str = date.today().isoformat()
         self._completed_today: int = 0
         self._total_completed: int = 0
+        self._persister: Callable[[str], None] | None = None
+
+    def set_persister(self, fn: Callable[[str], None] | None) -> None:
+        """Register callback persisting serialized active Pomodoro JSON into SQLite settings."""
+        self._persister = fn
+
+    def _emit_persist(self, raw_json: str) -> None:
+        fn = self._persister
+        if fn is not None:
+            with suppress(Exception):
+                fn(raw_json)
+
+    def _serialize_unlocked(self) -> str:
+        if self._phase == "idle" or self._started_epoch <= 0.0:
+            return ""
+        return json.dumps(
+            {
+                "phase": self._phase,
+                "duration_sec": self._duration_sec,
+                "started_epoch": round(self._started_epoch, 3),
+                "started_iso": self._started_iso,
+                "label": self._label,
+            },
+            ensure_ascii=False,
+        )
 
     def _roll_day_unlocked(self) -> None:
         today = date.today().isoformat()
@@ -35,20 +64,29 @@ class PomodoroTimer:
             self._phase = clean_phase
             self._duration_sec = dur
             self._started_mono = time.monotonic()
+            self._started_epoch = time.time()
             self._started_iso = datetime.now().isoformat(timespec="seconds")
             self._label = clean_label
-            return self._snapshot_unlocked()
+            snap = self._snapshot_unlocked()
+            serialized = self._serialize_unlocked()
+        self._emit_persist(serialized)
+        return snap
 
     def stop(self) -> dict:
         with self._lock:
             self._roll_day_unlocked()
             self._phase = "idle"
             self._started_mono = 0.0
+            self._started_epoch = 0.0
             self._started_iso = None
-            return self._snapshot_unlocked()
+            snap = self._snapshot_unlocked()
+        self._emit_persist("")
+        return snap
 
     def tick(self) -> dict | None:
         """Advance timer; returns completion event dict when a phase finishes."""
+        serialized_to_save: str | None = None
+        result: dict | None = None
         with self._lock:
             self._roll_day_unlocked()
             if self._phase == "idle" or self._started_mono <= 0:
@@ -66,31 +104,63 @@ class PomodoroTimer:
                 self._phase = "break"
                 self._duration_sec = 5 * 60
                 self._started_mono = time.monotonic()
+                self._started_epoch = time.time()
                 self._started_iso = finished_at
                 self._label = "番茄小憩 · 起身喝口水"
             else:
                 self._phase = "idle"
                 self._started_mono = 0.0
+                self._started_epoch = 0.0
                 self._started_iso = None
-            return {
+            serialized_to_save = self._serialize_unlocked()
+            result = {
                 "finished_phase": finished_phase,
                 "finished_minutes": finished_minutes,
                 "finished_at": finished_at,
                 "total_completed": self._total_completed,
                 "status": self._snapshot_unlocked(),
             }
+        if serialized_to_save is not None:
+            self._emit_persist(serialized_to_save)
+        return result
 
     def status(self) -> dict:
         with self._lock:
             self._roll_day_unlocked()
             return self._snapshot_unlocked()
 
-    def hydrate(self, completed_today: int = 0, total_completed: int = 0) -> None:
-        """Restore persisted Pomodoro counters from SQLite on database init/switch."""
+    def hydrate(self, completed_today: int = 0, total_completed: int = 0, active_json: str = "") -> None:
+        """Restore persisted Pomodoro counters AND any running countdown across process restarts."""
+        new_serialized: str | None = None
         with self._lock:
             self._completed_day = date.today().isoformat()
             self._completed_today = max(0, int(completed_today))
             self._total_completed = max(self._completed_today, int(total_completed))
+            self._phase = "idle"
+            self._started_mono = 0.0
+            self._started_epoch = 0.0
+            self._started_iso = None
+            if active_json.strip():
+                with suppress(Exception):
+                    saved = json.loads(active_json)
+                    phase = str(saved.get("phase") or "idle")
+                    dur = int(saved.get("duration_sec") or 0)
+                    epoch = float(saved.get("started_epoch") or 0.0)
+                    label = str(saved.get("label") or "专注冲刺")[:40]
+                    started_iso = saved.get("started_iso")
+                    if phase in ("focus", "break") and dur > 0 and epoch > 0.0:
+                        elapsed = max(0.0, time.time() - epoch)
+                        if elapsed < dur:
+                            self._phase = phase
+                            self._duration_sec = dur
+                            self._started_epoch = epoch
+                            self._started_mono = time.monotonic() - elapsed
+                            self._started_iso = str(started_iso) if started_iso else None
+                            self._label = label
+                        else:
+                            new_serialized = ""
+        if new_serialized is not None:
+            self._emit_persist(new_serialized)
 
     def _snapshot_unlocked(self) -> dict:
         if self._phase == "idle" or self._started_mono <= 0:

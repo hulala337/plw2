@@ -115,6 +115,8 @@ export class PelicanRenderer {
   private equippedAccessory: string | null = null;
   private equippedEffect: string | null = null;
   private pomodoroPhase: 'idle' | 'focus' | 'break' = 'idle';
+  private workbenchState: string = 'working';
+  private reminderText: string = '';
 
   private leftHand: WingHandState = {
     x: 155,
@@ -152,6 +154,8 @@ export class PelicanRenderer {
     if (eq.accessory !== undefined) this.equippedAccessory = eq.accessory;
     if (eq.effect !== undefined) this.equippedEffect = eq.effect;
     if (eq.pomodoroPhase !== undefined) this.pomodoroPhase = eq.pomodoroPhase;
+    if (eq.pelicanState !== undefined) this.workbenchState = eq.pelicanState;
+    if (eq.reminderText !== undefined) this.reminderText = eq.reminderText;
     const skinKey = this.resolveSkinKey();
     if (skinKey) {
       this.ensureSkinSprite(skinKey);
@@ -476,7 +480,7 @@ export class PelicanRenderer {
     ctx.translate(cx, baseY);
     ctx.rotate(this.bodyTilt);
 
-    // Ambient Aurora halo behind/around character when aurora_glow is equipped
+    // Ambient Aurora halo or Warm Sunbeams behind/around character
     if (fx === 'aurora_glow') {
       const pulse = 0.22 + 0.08 * Math.sin(now * 0.0025);
       const grad = ctx.createRadialGradient(0, -145, 16, 0, -145, 118);
@@ -487,6 +491,22 @@ export class PelicanRenderer {
       ctx.beginPath();
       ctx.arc(0, -145, 118, 0, Math.PI * 2);
       ctx.fill();
+    } else if (fx === 'warm_sunbeams') {
+      ctx.save();
+      const pulse = 0.20 + 0.06 * Math.sin(now * 0.002);
+      const sunGrad = ctx.createLinearGradient(-95, -245, 75, -15);
+      sunGrad.addColorStop(0, `rgba(253, 224, 71, ${pulse.toFixed(2)})`);
+      sunGrad.addColorStop(0.55, `rgba(251, 191, 36, ${(pulse * 0.48).toFixed(2)})`);
+      sunGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.moveTo(-90, -245);
+      ctx.lineTo(35, -245);
+      ctx.lineTo(95, -10);
+      ctx.lineTo(-45, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
     // Warm striped scarf around collar
@@ -625,19 +645,50 @@ export class PelicanRenderer {
       ctx.restore();
     }
 
-    // Pomodoro break badge
-    if (this.pomodoroPhase === 'break' && !isPrivacy) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-      ctx.beginPath();
-      ctx.roundRect(-48, -254, 96, 24, 12);
-      ctx.fill();
-      ctx.fillStyle = '#FDE68A';
-      ctx.font = '600 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('☕ 番茄小憩中', 0, -242);
-      ctx.restore();
+    // Workbench state & Reminder Alert / Pomodoro badges
+    if (!isPrivacy) {
+      let badgeLabel = '';
+      let badgeBg = 'rgba(15, 23, 42, 0.80)';
+      let badgeFg = '#FDE68A';
+      if (this.workbenchState === 'reminder_alert') {
+        const shortRem = (this.reminderText || '提醒时间到！').slice(0, 11);
+        badgeLabel = `🔔 ${shortRem}`;
+        badgeBg = 'rgba(180, 83, 9, 0.94)';
+        badgeFg = '#FEF08A';
+      } else if (this.pomodoroPhase === 'break') {
+        badgeLabel = '☕ 番茄小憩中';
+      } else if (this.workbenchState === 'slacking') {
+        badgeLabel = '🧋 快乐摸鱼中';
+      } else if (this.workbenchState === 'resting' || this.workbenchState === 'sleepy') {
+        badgeLabel = this.workbenchState === 'sleepy' ? '🌙 夜深困倦 Zzz' : '💤 小憩充电中';
+        badgeFg = '#BAE6FD';
+      } else if (this.workbenchState === 'tired') {
+        badgeLabel = '💦 歇口气喝杯水吧';
+      } else if (this.workbenchState === 'thinking') {
+        badgeLabel = '💭 深度推敲中';
+        badgeFg = '#E0E7FF';
+      } else if (this.workbenchState === 'coffee') {
+        badgeLabel = '☕ 咖啡慢享中';
+      }
+      if (badgeLabel) {
+        ctx.save();
+        ctx.font = '600 12px sans-serif';
+        const tw = Math.max(96, Math.min(184, ctx.measureText(badgeLabel).width + 22));
+        ctx.fillStyle = badgeBg;
+        ctx.beginPath();
+        ctx.roundRect(-tw * 0.5, -256, tw, 24, 12);
+        ctx.fill();
+        if (this.workbenchState === 'reminder_alert') {
+          ctx.strokeStyle = '#FBBF24';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+        ctx.fillStyle = badgeFg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeLabel, 0, -244);
+        ctx.restore();
+      }
     }
 
     ctx.restore();
@@ -898,15 +949,20 @@ export class PelicanRenderer {
 
   public renderBody(ctx: CanvasRenderingContext2D, now: number, layout: DaFeiYuLayout, _peekP: number = 0): void {
     const metrics = resolvePelicanLayoutMetrics(layout);
+    const isAlert = !layout.privacyMode && this.workbenchState === 'reminder_alert';
+    const isSlacking = !layout.privacyMode && this.workbenchState === 'slacking';
+    const isSleeping = !layout.privacyMode && (this.workbenchState === 'resting' || this.workbenchState === 'sleepy');
+    const alertHopY = isAlert ? -Math.abs(Math.sin(now * 0.0095)) * 18 : 0;
+    const slackSway = isSlacking ? Math.sin(now * 0.0024) * 0.055 : 0;
     const cx = metrics.charX + this.bodyShiftX;
-    const baseY = metrics.baseCharY + this.bodyDiveY;
-    const isBlinking = now < this.blinkUntil;
+    const baseY = metrics.baseCharY + this.bodyDiveY + alertHopY;
+    const isBlinking = now < this.blinkUntil || isSleeping;
     const isWorking = now - this.lastKeyAt < 5000 || this.typingHeat > 0.2;
-    const isHappy = layout.petEnergy > 0.35;
+    const isHappy = layout.petEnergy > 0.35 || isAlert || this.workbenchState === 'celebrating' || this.workbenchState === 'happy';
 
     this.ensureIllustratedSprites();
     const skinKey = this.resolveSkinKey();
-    const skinImg = !layout.privacyMode && skinKey ? this.ensureSkinSprite(skinKey) : null;
+    const skinImg = !layout.privacyMode && !isSleeping && skinKey ? this.ensureSkinSprite(skinKey) : null;
 
     const activeSprite = layout.privacyMode
       ? (this.sprites.privacy ?? this.sprites.blink ?? this.sprites.idle)
@@ -921,7 +977,7 @@ export class PelicanRenderer {
     if (activeSprite && activeSprite.complete && activeSprite.naturalWidth > 0) {
       ctx.save();
       ctx.translate(cx, baseY);
-      ctx.rotate(this.bodyTilt);
+      ctx.rotate(this.bodyTilt + slackSway);
       const drawW = metrics.drawW;
       const drawH = (activeSprite.naturalHeight / activeSprite.naturalWidth) * drawW;
       ctx.drawImage(activeSprite, -drawW * 0.5, -drawH + 10, drawW, drawH);
@@ -931,7 +987,7 @@ export class PelicanRenderer {
     }
 
     this.drawPelicanCharacter(ctx, cx, baseY, now, {
-      tilt: this.bodyTilt,
+      tilt: this.bodyTilt + slackSway,
       gazeX: this.eyeGazeX,
       gazeY: this.eyeGazeY,
       isBlinking,

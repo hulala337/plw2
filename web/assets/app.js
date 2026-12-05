@@ -97,10 +97,11 @@ const WEATHER_ART={
   rain:'/assets/ui-art/weather-rain.webp',
   snow:'/assets/ui-art/weather-snow.webp',
   storm:'/assets/ui-art/weather-storm.webp',
+  fog:'/assets/ui-art/weather-fog.webp',
   mist:'/assets/ui-art/weather-fog.webp'
 };
 
-const state={data:null,growth:null,range:'today',zoom:1,replayTimer:null,dataRequestId:0,growthRequestId:0,weatherRequestId:0,weatherController:null,sseConnected:false};
+const state={data:null,growth:null,range:'today',zoom:1,replayTimer:null,dataRequestId:0,growthRequestId:0,weatherRequestId:0,weatherController:null,sseConnected:false,lastKeysCount:null,lastAlertId:null,weatherCity:''};
 window.state=state;
 window.CAT=CAT;
 let weatherEnabled=true;
@@ -188,8 +189,20 @@ function renderMetrics(){
   $('keys').textContent=fmtNum(s.keys);
   $('chars').textContent=fmtNum(s.text_chars);
   $('cursorDistance').textContent=fmtNum(Math.round(Number(s.cursor_distance_px||0)));
+  const mMeters=Number(s.cursor_distance_m||0);
+  if($('cursorMeters'))$('cursorMeters').textContent=mMeters>=0.05?`px · ${mMeters.toFixed(1)}m`:'px';
+  const curKeys=Number(s.keys||0);
+  if(state.lastKeysCount!==null&&curKeys>state.lastKeysCount&&window.PelicanAtmosphere){
+    window.PelicanAtmosphere.burst('keystroke',0.52,0.88);
+  }
+  state.lastKeysCount=curKeys;
   if(d.display){
-    const msg=d.display.count<=1?'已识别：单显示器 · 按虚拟桌面坐标统计':`已识别：${d.display.count} 个显示器 · 支持跨屏坐标（虚拟桌面）`;
+    const mons=d.display.monitors||[];
+    const specStr=mons.slice(0,3).map(m=>`${m.width}×${m.height}@${Math.round((m.scale_factor||1)*100)}%`).join(' + ');
+    const sw=Number(s.monitor_switches||0);
+    const msg=d.display.count<=1
+      ?`已识别：单显示器 (${specStr||'标准DPI'}) · 96-DPI 归一化与物理折算已启用`
+      :`已识别：${d.display.count} 个显示器 (${specStr}) · 跨屏防跳变与异构 DPI/PPI 校准已启用 · 今日跨屏 ${sw} 次`;
     if($('displayInfo'))$('displayInfo').textContent=msg;
     if($('displayInfoSettings'))$('displayInfoSettings').textContent=msg;
   }
@@ -201,35 +214,60 @@ function renderMetrics(){
 
 function sceneState(){
   const d=state.data||{},s=d.summary||{},sess=d.active_session,w=d.world||{},active=Number(s.active_seconds||0),worldState=w.pelican_state||null;
+  const firedList=d.reminders?.fired||w.fired_reminders||[];
+  const hasAlert=firedList.length>0;
   let cls='';
   const time=w.time_phase||(()=>{const h=new Date().getHours();return h>=19||h<6?'night':h>=17?'dusk':h<9?'morning':'day';})();
   if(time==='night')cls+='night ';
   let title='准备开工',hint='鹈鹕正在整理桌面。',speech='“今天准备做一件什么小事？”';
-  if(w.pomodoro?.active&&w.pomodoro.phase==='break'){
-    cls+='resting';title='番茄小憩中';hint='小鹈鹕提醒你起身活动一下肩膀。';speech='“喝口水、看看远处吧！”';
+  if(hasAlert){
+    cls+='reminder-alert';
+    const topAlert=firedList[0];
+    title='🔔 提醒响铃中！';
+    hint=`定时提醒已触发（共 ${firedList.length} 条待确认）`;
+    speech=`“叮铃铃！别忘了：${topAlert.text}！”`;
+    if(state.lastAlertId!==topAlert.id){state.lastAlertId=topAlert.id;playUiSound();}
+  }else if(w.pomodoro?.active&&w.pomodoro.phase==='break'){
+    cls+='coffee';title='番茄小憩中';hint='小鹈鹕捧起咖啡提醒你活动肩膀。';speech='“喝口热饮、看看远处吧！”';
   }else if(w.ai_coding_active){
     cls+='working';title='AI 协同编码中';hint='小鹈鹕正与你的 AI 编程伙伴并肩推进。';speech='“人机默契配合中！”';
   }else if(w.work_state==='slacking'||worldState==='slacking'){
     cls+='slacking';title='快乐摸鱼中';hint='小鹈鹕正吸着珍珠奶茶偷偷放松。';speech='“劳逸结合，喝口奶茶再冲！”';
+  }else if(worldState==='celebrating'){
+    cls+='celebrating';title='打卡欢呼中';hint='小鹈鹕正为你刚完成的事项鼓掌！';speech='“干得漂亮，又推进了一步！”';
+  }else if(worldState==='happy'){
+    cls+='happy';title='心情雀跃';hint='收获满满，小鹈鹕大喉囊鼓鼓的。';speech='“今天的手气和节奏都超棒！”';
+  }else if(worldState==='greeting'){
+    cls+='greeting';title='元气开工';hint='小鹈鹕挥着翅膀向你问好。';speech='“早安开工！今天我也在工位陪你！”';
+  }else if(worldState==='thinking'){
+    cls+='thinking';title='深度思考中';hint='小鹈鹕托着下巴陪你推敲方案。';speech='“嗯…好思路马上就要浮现啦！”';
+  }else if(worldState==='coffee'){
+    cls+='coffee';title='咖啡慢享';hint='小鹈鹕正抿着热咖啡回味刚才的进展。';speech='“忙完一段，抿口热咖啡喘口气～”';
+  }else if(worldState==='tired'||active>4*3600){
+    cls+='tired';title='今天已经很努力了';hint='鹈鹕偷偷看了一眼空咖啡杯。';speech='“我们去窗边站两分钟？”';
+  }else if(worldState==='focused'){
+    cls+='focused working';title='深度心流中';hint='已经连续专注 '+fmtSec(sess?.live_seconds||0);speech='“思绪全开，保持这个节奏！”';
   }else if(w.work_state==='working'||sess){
     cls+='working';title='专注中';hint='已经连续工作 '+fmtSec(sess?.live_seconds||0);speech='“看起来状态不错。”';
-  }else if(active>6*3600){
-    cls+='tired';title='今天已经很努力了';hint='鹈鹕偷偷看了一眼空咖啡杯。';speech='“我们去窗边站两分钟？”';
   }else if(w.work_state==='active'||active>2*3600){
-    cls+='steady';title='工作进行中';hint='鹈鹕的翅膀偶尔敲敲键盘。';speech='“一小段一小段地做，也很好。”';
+    cls+='working';title='工作进行中';hint='鹈鹕的翅膀偶尔敲敲键盘。';speech='“一小段一小段地做，也很好。”';
+  }else if(worldState==='sleepy'){
+    cls+='sleepy';title='夜深困倦';hint='夜深了，小鹈鹕眼皮正在打架。';speech='“夜深啦，早点休息明天再战～”';
   }else if(w.work_state==='resting'||(s.idle_seconds||0)>1800){
     cls+='resting';title='休息时间';hint='鹈鹕正在看窗外。';speech='“休息也算一天的一部分。”';
   }
   const el=$('scene');
   if(el){
-    ['night','working','slacking','tired','steady','resting','thinking','focused','celebrating','coffee','scene-dual','scene-sunset','scene-coffee'].forEach(k=>el.classList.remove(k));
-    if(worldState){el.dataset.pelicanState=worldState;if(['thinking','focused','celebrating','coffee'].includes(worldState))cls+=' '+worldState;}else delete el.dataset.pelicanState;
+    ['night','working','slacking','tired','steady','resting','sleepy','thinking','focused','celebrating','coffee','happy','greeting','reminder-alert','scene-dual','scene-sunset','scene-coffee'].forEach(k=>el.classList.remove(k));
+    if(worldState){el.dataset.pelicanState=worldState;}else delete el.dataset.pelicanState;
     cls.trim().split(/\s+/).filter(Boolean).forEach(k=>el.classList.add(k));
     if(w.scene==='dual_monitor_office')el.classList.add('scene-dual');
     if(w.scene==='sunset_office')el.classList.add('scene-sunset');
-    if(w.pelican==='coffee_pelican')el.classList.add('scene-coffee');
+    const effSkin=w.visual_pelican_skin||w.pelican||'classic';
+    if(effSkin==='coffee_pelican')el.classList.add('scene-coffee');
     el.dataset.worldScene=w.scene||'office';
-    el.dataset.pelicanSkin=w.pelican||'classic';
+    el.dataset.pelicanSkin=effSkin;
+    el.dataset.outfit=w.outfit||'default';
     if(w.effect)el.dataset.effect=w.effect; else delete el.dataset.effect;
     el.dataset.time=time;
     el.dataset.artScene=time==='night'?'night':(time==='dusk'?'dusk':'day');
@@ -241,8 +279,10 @@ function sceneState(){
     });
     const accBadge=$('sceneAccessoryBadge');
     if(accBadge){
-      if(w.accessory){
-        accBadge.textContent=`${ITEM_ICONS[w.accessory]||w.accessory} · 桌宠已同步`;
+      const outfitNote=(w.outfit&&w.outfit!=='default')?` · ${ITEM_ICONS[w.outfit]||w.outfit}`:'';
+      if(w.accessory||outfitNote){
+        const accPart=w.accessory?(ITEM_ICONS[w.accessory]||w.accessory):'🎨 装扮';
+        accBadge.textContent=`${accPart}${outfitNote} · 桌宠已同步`;
         accBadge.classList.remove('hidden');
       }else{
         accBadge.classList.add('hidden');
@@ -270,7 +310,7 @@ function renderPet(){
   if(sidePet)sidePet.style.display=petEnabled?'':'none';
   $('level').textContent=l.level||1;
   $('streak').textContent=state.data?.streak||0;
-  const pct=Math.min(100,((l.active_hours||0)%20)/20*100);
+  const pct=state.growth?.profile?.progress_pct!=null?Number(state.growth.profile.progress_pct):Math.min(100,((Number(l.xp||0)%600)/600)*100);
   $('levelBar').style.width=pct+'%';
   $('lifetimeText').textContent=`累计工作 ${fmtSec((l.active_hours||0)*3600)}`;
   const html=(l.unlocked||[]).map(x=>`<span>${ITEM_ICONS[x]||x}</span>`).join('');
@@ -409,18 +449,105 @@ function renderTodos(){
 }
 function esc(s){return String(s).replace(/[&<>\\\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\\':'&#92;','"':'&quot;'}[c]));}
 
+function renderStickersAndReminders(){
+  const tags=state.data?.tags||[];
+  const rem=state.data?.reminders||{fired:[],pending:[]};
+  const wall=$('wbStickerWall');
+  if(wall){
+    wall.innerHTML=tags.map(t=>`<div class="wb-sticker ${esc(t.color||'yellow')} ${t.done?'done':''}" data-tag-id="${t.id}" style="left:${t.pos_x}%;top:${t.pos_y}%;--tilt:${t.tilt||-2}deg"><div>${esc(t.text)}</div><div class="wb-sticker-foot"><span>#${esc(t.group_name||'灵感')}</span><div><button type="button" data-wb-tag-rem="${t.id}" title="转为15分钟提醒">⏰</button> <button type="button" data-wb-tag-done="${t.id}" data-done="${t.done?'1':'0'}">${t.done?'↩':'✓'}</button> <button type="button" data-wb-tag-del="${t.id}">×</button></div></div></div>`).join('');
+    wall.querySelectorAll('[data-wb-tag-done]').forEach(b=>b.onclick=async e=>{
+      e.stopPropagation();
+      await fetch(`/api/tags/${b.dataset.wbTagDone}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({done:b.dataset.done!=='1'})});
+      getData(state.range);
+    });
+    wall.querySelectorAll('[data-wb-tag-rem]').forEach(b=>b.onclick=async e=>{
+      e.stopPropagation();
+      await fetch(`/api/tags/${b.dataset.wbTagRem}/convert`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'reminder',minutes_from_now:15})});
+      getData(state.range);
+    });
+    wall.querySelectorAll('[data-wb-tag-del]').forEach(b=>b.onclick=async e=>{
+      e.stopPropagation();
+      await fetch(`/api/tags/${b.dataset.wbTagDel}`,{method:'DELETE'});
+      getData(state.range);
+    });
+    wall.querySelectorAll('.wb-sticker').forEach(card=>{
+      let drag=false,moved=false;
+      card.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=true;moved=false;card.setPointerCapture(e.pointerId);});
+      card.addEventListener('pointermove',e=>{
+        if(!drag)return;
+        const r=$('scene').getBoundingClientRect();
+        card.style.left=Math.max(6,Math.min(90,((e.clientX-r.left)/Math.max(1,r.width))*100)).toFixed(2)+'%';
+        card.style.top=Math.max(8,Math.min(82,((e.clientY-r.top)/Math.max(1,r.height))*100)).toFixed(2)+'%';
+        moved=true;
+      });
+      card.addEventListener('pointerup',async()=>{
+        if(!drag)return;drag=false;if(!moved)return;
+        await fetch(`/api/tags/${card.dataset.tagId}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({pos_x:parseFloat(card.style.left),pos_y:parseFloat(card.style.top)})});
+      });
+    });
+  }
+  const fired=rem.fired||[],pending=rem.pending||[];
+  if($('wbRemBadge'))$('wbRemBadge').textContent=String(fired.length+pending.length);
+  const alertBox=$('wbReminderAlert');
+  if(alertBox){
+    if(fired.length>0){
+      alertBox.classList.remove('hidden');
+      if($('wbAlertText'))$('wbAlertText').textContent=fired[0].text;
+      if($('wbAckDismiss'))$('wbAckDismiss').dataset.remId=String(fired[0].id);
+      if($('wbAckSnooze'))$('wbAckSnooze').dataset.remId=String(fired[0].id);
+    }else{
+      alertBox.classList.add('hidden');
+    }
+  }
+  const pBox=$('wbPendingRems');
+  if(pBox){
+    pBox.innerHTML=pending.slice(0,4).map(r=>{
+      const m=Math.max(1,Math.ceil(Number(r.remaining_seconds||0)/60));
+      return `<div class="wb-rem-row"><span>⏰ ${esc(r.text)} (${m}m)</span><button type="button" data-wb-rem-del="${r.id}" title="取消">×</button></div>`;
+    }).join('')||'<small style="color:#94a3b8;">可输入“20分钟后开会”或“每天15:30喝水”</small>';
+    pBox.querySelectorAll('[data-wb-rem-del]').forEach(b=>b.onclick=async()=>{
+      await fetch(`/api/reminders/${b.dataset.wbRemDel}`,{method:'DELETE'});
+      getData(state.range);
+    });
+  }
+}
+
 function renderStats(){
   const s=state.data?.summary||{};
+  const mMeters=Number(s.cursor_distance_m||0);
+  const mouseLabel=fmtNum(Math.round(s.cursor_distance_px||0))+' px'+(mMeters>=0.05?` (${mMeters.toFixed(1)} m)`:'');
   const summaryHtml=[
     ['工作',fmtSec(s.active_seconds)],
     ['键盘',fmtNum(s.keys)],
     ['输入',fmtNum(s.text_chars)+' 字'],
-    ['鼠标',fmtNum(Math.round(s.cursor_distance_px||0))+' px'],
+    ['鼠标',mouseLabel],
     ['操作',fmtNum((s.keys||0)+(s.left_click||0)+(s.right_click||0)+(s.middle_click||0)+(s.scroll_events||0))],
     ['最长专注',fmtSec(state.data?.longest_focus_seconds)]
   ].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
   if($('statsReport'))$('statsReport').innerHTML=summaryHtml;
   if($('reportGrid'))$('reportGrid').innerHTML=summaryHtml;
+
+  const kb=$('statsKeyBreakdown');
+  if(kb){
+    kb.innerHTML=[
+      `退格 ${fmtNum(s.backspace||0)}`,
+      `删除 ${fmtNum(s.delete_count||0)}`,
+      `回车 ${fmtNum(s.enter_count||0)}`,
+      `空格 ${fmtNum(s.space_count||0)}`,
+      `滚轮 ${fmtNum(s.scroll_events||0)} 次 (${fmtNum(Math.round(s.scroll_distance_px||0))} px)`,
+      `跨屏切换 ${fmtNum(s.monitor_switches||0)} 次`
+    ].map(t=>`<span>${t}</span>`).join('');
+  }
+  const tk=$('statsTopKeys');
+  if(tk){
+    fetch(`/api/keys/top?range=${state.range}`).then(r=>r.ok?r.json():null).then(kd=>{
+      if(!kd||!$('statsTopKeys'))return;
+      const names={char:'可打印字符键',space:'Space 空格',enter:'Enter 回车',backspace:'Backspace 退格',delete:'Delete 删除',tab:'Tab 缩进'};
+      $('statsTopKeys').innerHTML=(kd.items||[]).length
+        ?kd.items.map(x=>`<span>⌨ ${esc(names[x.key_name]||x.key_name)} × ${fmtNum(x.count)}</span>`).join('')
+        :'<span>暂无键位分类记录</span>';
+    }).catch(()=>{});
+  }
 
   const days=state.data?.days||[];
   const max=Math.max(...days.map(x=>x.active_seconds),1);
@@ -437,12 +564,16 @@ function renderStats(){
 async function loadSettings(){
   const s=await (await fetch('/api/settings')).json();
   weatherEnabled=!!s.weather_enabled;
+  state.weatherCity=s.weather_city||'';
   soundsEnabled=!!s.sounds_enabled;
   if($('autostartSettings'))$('autostartSettings').checked=s.autostart;
   if($('autostart'))$('autostart').checked=s.autostart;
   if($('desktopPet'))$('desktopPet').checked=s.desktop_pet;
   if($('soundsEnabled'))$('soundsEnabled').checked=s.sounds_enabled;
   if($('weatherEnabled'))$('weatherEnabled').checked=s.weather_enabled;
+  if($('weatherCity'))$('weatherCity').value=s.weather_city||'';
+  if($('workKeywords'))$('workKeywords').value=s.work_keywords||'';
+  if($('slackingKeywords'))$('slackingKeywords').value=s.slacking_keywords||'';
   if($('idleSeconds'))$('idleSeconds').value=s.idle_seconds;
 }
 function playUiSound(){if(!soundsEnabled)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.035;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.12);o.stop(c.currentTime+.12);o.onended=()=>c.close();}catch(_e){}}
@@ -455,7 +586,35 @@ on('autostart','change',e=>saveSetting('autostart',e.target.checked));
 on('desktopPet','change',e=>saveSetting('desktop_pet',e.target.checked,()=>{if(state.data?.world)state.data.world.desktop_pet=e.target.checked;renderPet();}));
 on('soundsEnabled','change',e=>{soundsEnabled=e.target.checked;saveSetting('sounds_enabled',e.target.checked);});
 on('weatherEnabled','change',e=>{weatherEnabled=e.target.checked;saveSetting('weather_enabled',e.target.checked,renderWeather);});
+on('weatherCity','change',e=>{state.weatherCity=e.target.value.trim();try{localStorage.removeItem('pelican.weather.v1');}catch(_e){}saveSetting('weather_city',state.weatherCity,renderWeather);});
+on('workKeywords','change',e=>saveSetting('work_keywords',e.target.value));
+on('slackingKeywords','change',e=>saveSetting('slacking_keywords',e.target.value));
 on('idleSeconds','change',e=>saveSetting('idle_seconds',Number(e.target.value)));
+on('wbTagForm','submit',async e=>{
+  e.preventDefault();
+  const txt=$('wbTagInput').value.trim();
+  if(!txt)return;
+  const color=$('wbTagColor')?.value||'yellow';
+  const r=await fetch('/api/tags',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:txt,color,group_name:'灵感'})});
+  if(r.ok){$('wbTagInput').value='';playUiSound();getData(state.range);}
+});
+on('wbRemForm','submit',async e=>{
+  e.preventDefault();
+  const txt=$('wbRemInput').value.trim();
+  if(!txt)return;
+  const hasNatural=/^(每天|每日|工作日|半个?小时|\d+|[一二两三四五六七八九十]+|早上|上午|中午|下午|傍晚|晚上|今晚)/.test(txt)&&/(秒|分|小时|点|:|：)/.test(txt);
+  const body=hasNatural?{text:txt}:{text:txt,minutes_from_now:15};
+  const r=await fetch('/api/reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.ok){$('wbRemInput').value='';playUiSound();getData(state.range);}
+});
+const ackWbRem=async(action)=>{
+  const id=$('wbAckDismiss')?.dataset.remId;
+  if(!id)return;
+  const r=await fetch(`/api/reminders/${id}/ack`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,snooze_minutes:5})});
+  if(r.ok){playUiSound();getData(state.range);}
+};
+on('wbAckDismiss','click',()=>ackWbRem('dismiss'));
+on('wbAckSnooze','click',()=>ackWbRem('snooze'));
 on('todoForm','submit',async e=>{
   e.preventDefault();
   const v=$('todoInput').value.trim();
@@ -521,11 +680,15 @@ async function renderWeather(){
   if(state.weatherController){try{state.weatherController.abort();}catch(_e){}state.weatherController=null;}
   const iconEl=$('weatherArtIcon');
   const show=(x,source)=>{
-    if(!x)return;
-    if($('weather')){$('weather').textContent=x.temperature+'°C · '+x.label;$('weather').title=source==='cache'?'使用最近一次天气缓存':'实时天气';}
+    if(!x||x.enabled===false)return;
+    const cityPrefix=x.city?(x.city+' '):'';
+    if($('weather')){
+      $('weather').textContent=cityPrefix+x.temperature+'°C · '+x.label;
+      $('weather').title=source==='cache'?'使用最近一次天气缓存':(x.source==='offline_fallback'?'离线季节微气候兜底':'实时天气');
+    }
     if(iconEl){iconEl.src=WEATHER_ART[x.artKind||x.kind]||WEATHER_ART.clear;iconEl.style.display='';}
-    if(scene){scene.dataset.weather=x.kind;scene.classList.toggle('raining',x.kind==='rain');scene.classList.toggle('snowing',x.kind==='snow');}
-    document.body.dataset.weather=x.kind;
+    if(scene){scene.dataset.weather=x.kind||'clear';scene.classList.toggle('raining',x.kind==='rain');scene.classList.toggle('snowing',x.kind==='snow');}
+    document.body.dataset.weather=x.kind||'clear';
   };
   if(!weatherEnabled){
     try{localStorage.removeItem('pelican.weather.v1');}catch(_e){}
@@ -535,34 +698,42 @@ async function renderWeather(){
     delete document.body.dataset.weather;
     return;
   }
+  const customCity=($('weatherCity')?.value||state.weatherCity||'').trim();
   let cached=null;
   try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch(_e){}
-  if(cached?.data && cached.savedAt && Date.now()-cached.savedAt<cacheMaxAge){
+  if(cached?.data && cached.city===customCity && cached.savedAt && Date.now()-cached.savedAt<cacheMaxAge){
     show(cached.data,'cache');
     return;
   }
-  const map={0:['晴天','☀️','clear','clear'],1:['晴间多云','🌤️','cloud','clear'],2:['多云','⛅','cloud','cloud'],3:['阴天','☁️','cloud','cloud'],45:['雾','🌫️','mist','mist'],48:['雾','🌫️','mist','mist'],51:['毛毛雨','🌦️','rain','rain'],53:['毛毛雨','🌦️','rain','rain'],55:['毛毛雨','🌦️','rain','rain'],61:['下雨','🌧️','rain','rain'],63:['中雨','🌧️','rain','rain'],65:['大雨','🌧️','rain','rain'],71:['下雪','❄️','snow','snow'],73:['下雪','❄️','snow','snow'],75:['大雪','❄️','snow','snow'],80:['阵雨','🌦️','rain','rain'],81:['阵雨','🌦️','rain','rain'],82:['强阵雨','🌧️','rain','rain'],95:['雷雨','⛈️','rain','storm'],96:['雷雨','⛈️','rain','storm'],99:['雷雨','⛈️','rain','storm']};
-  try{
-    if(!('geolocation' in navigator))throw new Error('geolocation unavailable');
-    navigator.geolocation.getCurrentPosition(async pos=>{
-      if(requestId!==state.weatherRequestId||!weatherEnabled)return;
-      const controller=new AbortController(); state.weatherController=controller;
-      try{
-        const timer=setTimeout(()=>controller.abort(),5000);
-        try{
-          if(requestId!==state.weatherRequestId||!weatherEnabled)return;
-          const lat=pos.coords.latitude,lon=pos.coords.longitude;
-          const url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code&timezone=auto';
-          const r=await fetch(url,{signal:controller.signal});
-          if(!r.ok)throw new Error('weather '+r.status);
-          const j=await r.json(),c=j.current,x=map[c.weather_code]||['天气','🌤️','clear','clear'];
-          const data={temperature:c.temperature_2m,label:x[0],icon:x[1],kind:x[2],artKind:x[3]};
-          show(data,'live');
-          try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),data}));}catch(_e){}
-        }finally{clearTimeout(timer);}
-      }catch(_e){if(cached?.data)show(cached.data,'cache');else if($('weather'))$('weather').textContent='天气暂不可用';}
-    },()=>{if(requestId!==state.weatherRequestId||!weatherEnabled)return;if(cached?.data)show(cached.data,'cache');else if($('weather'))$('weather').textContent='天气暂不可用';},{enableHighAccuracy:false,maximumAge:cacheMaxAge,timeout:5000});
-  }catch(_e){if(requestId!==state.weatherRequestId||!weatherEnabled)return;if(cached?.data)show(cached.data,'cache');else if($('weather'))$('weather').textContent='天气暂不可用';}
+  const fetchFromBackend=async(lat=null,lon=null)=>{
+    if(requestId!==state.weatherRequestId||!weatherEnabled)return;
+    const controller=new AbortController(); state.weatherController=controller;
+    const timer=setTimeout(()=>controller.abort(),5000);
+    try{
+      const qs=new URLSearchParams();
+      if(customCity)qs.set('city',customCity);
+      else if(lat!==null&&lon!==null){qs.set('lat',String(lat));qs.set('lon',String(lon));}
+      const r=await fetch('/api/weather?'+qs.toString(),{signal:controller.signal});
+      if(!r.ok)throw new Error('weather '+r.status);
+      const data=await r.json();
+      if(data?.ok&&data.enabled!==false){
+        show(data,'live');
+        try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),city:customCity,data}));}catch(_e){}
+      }
+    }catch(_e){
+      if(cached?.data)show(cached.data,'cache');
+      else if($('weather'))$('weather').textContent='本地晴好';
+    }finally{clearTimeout(timer);}
+  };
+  if(customCity||!('geolocation' in navigator)){
+    await fetchFromBackend();
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos=>{void fetchFromBackend(pos.coords.latitude,pos.coords.longitude);},
+    ()=>{void fetchFromBackend();},
+    {enableHighAccuracy:false,maximumAge:cacheMaxAge,timeout:2600}
+  );
 }
 
 function renderGrowth(){
@@ -635,7 +806,7 @@ function renderGrowth(){
   });
 }
 
-function renderAll(){renderMetrics();renderPet();renderTimeline();renderSessions();renderTodos();renderApps();renderStats();}
+function renderAll(){renderMetrics();renderStickersAndReminders();renderPet();renderTimeline();renderSessions();renderTodos();renderApps();renderStats();}
 
 function healthLabel(ok){return ok?'正常':'异常';}
 function renderHealthPanel(h){
@@ -682,6 +853,9 @@ function connectEventStream(){
     const es=new EventSource('/api/events');
     es.addEventListener('connected',()=>{state.sseConnected=true;});
     es.addEventListener('todo',()=>{if(!document.hidden)getData(state.range);});
+    es.addEventListener('tags',()=>{if(!document.hidden)getData(state.range);});
+    es.addEventListener('reminders',()=>{if(!document.hidden)getData(state.range);});
+    es.addEventListener('reminder_due',()=>{getData(state.range);});
     es.addEventListener('equipment',()=>{if(!document.hidden){refreshWorldOnly();getGrowth();}});
     es.addEventListener('settings',()=>{if(!document.hidden)loadSettings();});
     es.addEventListener('forget_today',()=>{if(!document.hidden){getData(state.range);getGrowth();}});

@@ -142,41 +142,62 @@
         }
       });
 
-      // Periodic Natural Blink & Multi-Frame Action Sequencer
+      // Per-skin calibrated eye coordinates for crisp curved eyelid blink across all 8 costumes
+      const SKIN_BLINK_COORDS = {
+        classic_work: [408, 267, 533, 281],
+        classic_idle: [386, 282, 501, 284],
+        coffee_pelican: [392, 276, 508, 282],
+        explorer_pelican: [390, 278, 506, 282],
+        scholar_pelican: [388, 280, 504, 284],
+        captain_pelican: [394, 276, 510, 280],
+        starlight_pelican: [390, 278, 506, 282],
+        champion_pelican: [396, 268, 512, 274],
+      };
+
+      // Periodic Natural Blink & Universal Multi-Frame Action Sequencer (works across ALL 8 skins & 10 states!)
       let stepTick = 0;
       setInterval(() => {
         if (document.hidden || reducedMotion) return;
         stepTick += 1;
         const skin = sceneEl.dataset.pelicanSkin || 'classic';
         const isClassic = skin === 'classic';
-        const isWorking = sceneEl.classList.contains('working') && !sceneEl.classList.contains('reminder-alert');
-        const isSlacking = sceneEl.classList.contains('slacking') && !sceneEl.classList.contains('reminder-alert');
+        const isAlert = sceneEl.classList.contains('reminder-alert');
+        const isWorking = (sceneEl.classList.contains('working') || sceneEl.classList.contains('focused')) && !isAlert;
+        const isSlacking = (sceneEl.classList.contains('slacking') || sceneEl.classList.contains('coffee')) && !isAlert;
+        const isThinking = sceneEl.classList.contains('thinking') && !isAlert;
+        const isCheerful = (sceneEl.classList.contains('greeting') || sceneEl.classList.contains('happy') || sceneEl.classList.contains('celebrating')) && !isAlert;
 
-        // Frame-by-frame typing paw alternation
+        const fastTyping = performance.now() < typingBoostUntil;
+        const tapBeat = isWorking && (fastTyping ? stepTick % 2 === 0 : stepTick % 4 === 0);
+        const sipBeat = isSlacking && (Math.floor(stepTick / 3) % 2 === 1);
+
+        // Classic 2-frame sprite alternation + universal multi-frame rig classes for all costumes
         if (workTapFrame) {
-          const fastTyping = performance.now() < typingBoostUntil;
-          const showTap = isClassic && isWorking && (fastTyping ? stepTick % 2 === 0 : stepTick % 4 === 0);
-          workTapFrame.classList.toggle('seq-visible', showTap);
+          workTapFrame.classList.toggle('seq-visible', isClassic && sceneEl.classList.contains('working') && tapBeat);
         }
-        // Frame-by-frame boba-sip & plush-fish wiggle alternation
         if (slackSipFrame) {
-          const showSip = isClassic && isSlacking && (Math.floor(stepTick / 3) % 2 === 1);
-          slackSipFrame.classList.toggle('seq-visible', showSip);
+          slackSipFrame.classList.toggle('seq-visible', isClassic && sceneEl.classList.contains('slacking') && sipBeat);
         }
+        pelicanEl.classList.toggle('seq-tap-step', !isClassic && tapBeat);
+        pelicanEl.classList.toggle('seq-sip-step', !isClassic && sipBeat);
+        pelicanEl.classList.toggle('seq-think-step', isThinking && (Math.floor(stepTick / 4) % 2 === 1));
+        pelicanEl.classList.toggle('seq-cheer-step', isCheerful && (stepTick % 3 === 0));
       }, 280);
 
-      // Organic Eyelid Blink Scheduler (single & occasional double-blink)
+      // Organic Eyelid Blink Scheduler (single & occasional double-blink across all open-eyed skins)
       const scheduleBlink = () => {
         const delay = 3200 + Math.random() * 3400;
         setTimeout(() => {
           if (!document.hidden && !reducedMotion && eyelidSvg) {
-            const resting = sceneEl.classList.contains('resting');
+            const resting = sceneEl.classList.contains('resting') || sceneEl.classList.contains('sleepy');
             const skin = sceneEl.dataset.pelicanSkin || 'classic';
             // Raincoat skin already has happy closed-smile eyes
             if (!resting && skin !== 'raincoat_pelican') {
-              const isWorkClassic = skin === 'classic' && sceneEl.classList.contains('working');
-              if (isWorkClassic) setBlinkCoords(408, 267, 533, 281);
-              else setBlinkCoords(386, 282, 501, 284);
+              const coordKey = skin === 'classic'
+                ? (sceneEl.classList.contains('working') ? 'classic_work' : 'classic_idle')
+                : skin;
+              const coords = SKIN_BLINK_COORDS[coordKey] || SKIN_BLINK_COORDS.classic_idle;
+              setBlinkCoords(coords[0], coords[1], coords[2], coords[3]);
               eyelidSvg.classList.add('blinking');
               setTimeout(() => {
                 eyelidSvg.classList.remove('blinking');
