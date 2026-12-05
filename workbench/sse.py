@@ -16,6 +16,9 @@ class EventBroadcaster:
         self._subscribers: set[tuple[asyncio.AbstractEventLoop, asyncio.Queue[str]]] = set()
         self._seq: int = 0
 
+    def has_subscribers(self) -> bool:
+        return bool(self._subscribers)
+
     def publish(self, event_type: str, data: dict | None = None) -> int:
         with self._lock:
             self._seq += 1
@@ -57,7 +60,7 @@ class EventBroadcaster:
 
     async def subscribe(self, stop_event: threading.Event, once: bool = False) -> AsyncIterator[str]:
         loop = asyncio.get_running_loop()
-        q: asyncio.Queue[str] = asyncio.Queue(maxsize=32)
+        q: asyncio.Queue[str] = asyncio.Queue(maxsize=64)
         entry = (loop, q)
         with self._lock:
             self._subscribers.add(entry)

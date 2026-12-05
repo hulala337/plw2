@@ -5,6 +5,7 @@
   const MOODS = ['auto', 'working', 'slacking', 'resting'];
   let curMood = 'auto';
   let activeRemId = null;
+  let lastKeysCount = null;
 
   const fmtSec = (s) => {
     s = Math.max(0, Math.round(Number(s) || 0));
@@ -52,6 +53,11 @@
 
       if (window.PelicanAtmosphere) {
         window.PelicanAtmosphere.syncWearableAccessory(w.accessory);
+        const curK = Number(s.keys || 0);
+        if (lastKeysCount !== null && curK > lastKeysCount) {
+          window.PelicanAtmosphere.notifyTyping(curK - lastKeysCount);
+        }
+        lastKeysCount = curK;
       }
 
       if (hasAlert) {
@@ -68,19 +74,19 @@
         $('sceneBubble').classList.remove('hidden');
         if (pState === 'slacking' || w.work_state === 'slacking') {
           scene.classList.add('slacking');
-          $('miniStateText').textContent = '🐟 快乐摸鱼';
+          $('miniStateText').textContent = '🧋 快乐摸鱼';
           $('miniDot').className = 'mini-dot slacking';
           $('sceneBubble').textContent = '🐦 吸口珍珠奶茶放松一下～';
         } else if (pState === 'sleepy' || pState === 'resting' || w.work_state === 'resting') {
           scene.classList.add('resting');
           $('miniStateText').textContent = pState === 'sleepy' ? '🌙 夜深困倦' : '☾ 休息小憩';
           $('miniDot').className = 'mini-dot resting';
-          $('sceneBubble').textContent = pState === 'sleepy' ? '🐦 夜深啦，早点休息哦～' : '🐦 安静打个盹，敲键即醒～';
+          $('sceneBubble').textContent = pState === 'sleepy' ? '🐦 夜深啦，早点休息哦～' : '🐦 趴桌垫打个盹，敲键即醒～';
         } else if (pState === 'coffee') {
           scene.classList.add('coffee');
           $('miniStateText').textContent = '☕ 咖啡慢享';
           $('miniDot').className = 'mini-dot resting';
-          $('sceneBubble').textContent = '🐦 抿口热咖啡回回血～';
+          $('sceneBubble').textContent = '🐦 抿口热拿铁回回血～';
         } else if (pState === 'thinking') {
           scene.classList.add('thinking');
           $('miniStateText').textContent = '💭 深度思考';
@@ -90,7 +96,7 @@
           scene.classList.add('tired');
           $('miniStateText').textContent = '☕ 略显疲惫';
           $('miniDot').className = 'mini-dot slacking';
-          $('sceneBubble').textContent = '🐦 连续忙好久啦，起身活动一下吧！';
+          $('sceneBubble').textContent = '🐦 连续忙好久啦，活动下肩膀吧！';
         } else if (pState === 'celebrating' || pState === 'happy' || pState === 'greeting') {
           scene.classList.add('celebrating');
           $('miniStateText').textContent = pState === 'greeting' ? '👋 开工元气' : '🎉 状态超棒';
@@ -100,12 +106,15 @@
           scene.classList.add('working');
           $('miniStateText').textContent = w.ai_coding_active ? '🤖 AI 协同' : (pState === 'focused' ? '🔥 深度心流' : '⌨ 专注工作');
           $('miniDot').className = 'mini-dot';
-          $('sceneBubble').textContent = `🐦 今日已敲 ${Number(s.keys || 0).toLocaleString()} 键，继续加油！`;
+          $('sceneBubble').textContent = `🐦 已敲 ${Number(s.keys || 0).toLocaleString()} 键，小翅膀同步陪跑中！`;
         }
       }
 
       $('miniWorkTime').textContent = fmtSec(s.active_seconds);
       $('miniKeys').textContent = Number(s.keys || 0).toLocaleString();
+      if ($('miniMouseMeters')) {
+        $('miniMouseMeters').textContent = `${Number(s.cursor_distance_m || 0).toFixed(1)}m`;
+      }
       $('miniLv').textContent = `Lv.${d.lifetime?.level || 1}`;
     } catch (_) {}
   }
@@ -124,6 +133,14 @@
   $('expandMainBtn').onclick = () => void switchMode('workbench');
   $('miniAckBtn').onclick = () => void ackMini('dismiss');
   $('miniSnoozeBtn').onclick = () => void ackMini('snooze');
+  if ($('miniBubbleBtn')) {
+    $('miniBubbleBtn').onclick = () => {
+      if (!window.PelicanAtmosphere) return;
+      const next = !window.PelicanAtmosphere.getKeyBubbles();
+      window.PelicanAtmosphere.setKeyBubbles(next);
+      $('miniBubbleBtn').classList.toggle('active', next);
+    };
+  }
   $('miniMoodBtn').onclick = async () => {
     const next = MOODS[(MOODS.indexOf(curMood) + 1) % MOODS.length];
     await fetch('/api/pet/mood', {

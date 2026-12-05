@@ -298,33 +298,33 @@ button { cursor: pointer; border: 0; }
 
 .equipped-decor-prop { opacity: 0; transform: translateY(8px) scale(0.92); }
 .equipped-decor-prop.is-equipped { opacity: 1; transform: translateY(0) scale(1); }
-.decor-green_plant { left: 1.5%; bottom: 18%; width: 10.5%; height: 26%; }
-.decor-lamp { left: 8.8%; bottom: 23%; width: 10.5%; height: 28%; }
-.decor-coffee_machine { right: 11%; bottom: 8%; width: 7.6%; height: 20%; }
-.decor-sticky_notes { left: 36%; top: 13%; width: 7.4%; height: 16%; }
-.decor-succulent_trio { left: 11%; bottom: 12%; width: 9.8%; height: 15%; }
-.decor-pomodoro_clock { left: 34.5%; bottom: 7.5%; width: 5.8%; height: 13%; }
-.decor-fish_tank { right: 20%; bottom: 22%; width: 8.6%; height: 20%; }
-.decor-pourover_carafe { right: 3.2%; bottom: 7%; width: 8%; height: 21%; }
-.decor-sprout_planter { right: 29%; bottom: 22%; width: 6.8%; height: 15%; }
-.decor-bookshelf { left: 8.2%; bottom: 3.8%; width: 10%; height: 16%; }
-.decor-nautical_globe { right: 3.8%; bottom: 28%; width: 8.5%; height: 24%; }
-.decor-vinyl_player { left: 2.8%; bottom: 3.4%; width: 11%; height: 16%; }
-.decor-coral_aquarium { left: 3.2%; bottom: 14%; width: 11%; height: 25%; }
-.decor-deep_pearl_shell { left: 28.5%; bottom: 14%; width: 6.5%; height: 14%; }
-.decor-feather_quill { right: 12.5%; bottom: 26%; width: 6.8%; height: 18%; }
-.decor-golden_rod_trophy { right: 4.5%; bottom: 52%; width: 7.2%; height: 20%; }
-.decor-sailor_hat { right: 2%; bottom: 2%; width: 7%; height: 15%; }
+.decor-green_plant { right: 2.2%; bottom: 18.2%; width: 7.2%; height: 17.5%; }
+.decor-lamp { opacity: 0 !important; }
+.decor-coffee_machine { left: 2.2%; bottom: 4.5%; width: 7.0%; height: 18%; }
+.decor-sticky_notes { left: 27.2%; top: 13.5%; width: 6.4%; height: 13.5%; }
+.decor-succulent_trio { left: 9.8%; bottom: 3.8%; width: 7.6%; height: 11.8%; }
+.decor-pomodoro_clock { left: 16.5%; bottom: 15.2%; width: 4.4%; height: 9.6%; }
+.decor-fish_tank { left: 16.8%; bottom: 18.8%; width: 7.6%; height: 16.8%; }
+.decor-pourover_carafe { left: 47.8%; bottom: 13.5%; width: 5.8%; height: 15.0%; }
+.decor-sprout_planter { left: 44.5%; bottom: 27.5%; width: 5.2%; height: 12%; }
+.decor-bookshelf { left: 24.5%; bottom: 21.5%; width: 7.6%; height: 13%; }
+.decor-nautical_globe { right: 3.2%; bottom: 20.8%; width: 7.2%; height: 18.5%; }
+.decor-vinyl_player { left: 1.8%; bottom: 3.2%; width: 9.8%; height: 14.2%; }
+.decor-coral_aquarium { right: 13.5%; bottom: 15.2%; width: 9.0%; height: 19.5%; }
+.decor-deep_pearl_shell { left: 16.2%; bottom: 13.5%; width: 5.6%; height: 12%; }
+.decor-feather_quill { left: 20.5%; bottom: 15.2%; width: 5.5%; height: 14%; }
+.decor-golden_rod_trophy { right: 11.8%; bottom: 24.8%; width: 6.4%; height: 18%; }
+.decor-sailor_hat { right: 3.8%; bottom: 11.2%; width: 6.4%; height: 13.5%; }
 
-/* 7. Interactive In-World Desk Computer Monitor */
+/* 7. Interactive In-World Desk Computer Monitor (Grounded on right half of wooden desk!) */
 .desk-monitor-rig {
   position: absolute;
-  left: 44.5%;
-  bottom: 15.8%;
-  width: min(352px, 37vw);
-  z-index: 14;
-  transform: perspective(960px) rotateY(-5deg) rotateX(1.5deg);
-  transform-origin: 50% 90%;
+  left: 50.5%;
+  bottom: 15.2%;
+  width: min(344px, 35.5vw);
+  z-index: 18;
+  transform: perspective(960px) rotateY(-4deg) rotateX(1.5deg);
+  transform-origin: 50% 92%;
   transition: transform 0.35s cubic-bezier(0.2, 0.85, 0.25, 1), filter 0.35s ease;
 }
 .desk-monitor-rig:hover {
@@ -544,17 +544,37 @@ button { cursor: pointer; border: 0; }
 .bezel-dots i.active { width: 12px; border-radius: 99px; background: #38bdf8; }
 .power-led { width: 5px; height: 5px; border-radius: 50%; background: #34d399; box-shadow: 0 0 6px #34d399; margin-left: 4px; }
 
-.monitor-neck { width: 34px; height: 18px; margin: 0 auto; background: linear-gradient(90deg, #64748b, #cbd5e1, #475569); }
-.monitor-base { width: 96px; height: 8px; margin: 0 auto; border-radius: 99px; background: linear-gradient(90deg, #475569, #94a3b8, #475569); box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3); }
+.monitor-neck { width: 34px; height: 16px; margin: 0 auto; background: linear-gradient(90deg, #64748b, #cbd5e1, #475569); }
+.monitor-base {
+  position: relative;
+  width: 104px;
+  height: 9px;
+  margin: 0 auto;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #475569, #cbd5e1, #475569);
+  box-shadow: 0 4px 8px rgba(15, 23, 42, 0.38);
+}
+.monitor-base::after {
+  content: "";
+  position: absolute;
+  left: -26px;
+  right: -26px;
+  top: 4px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(24, 16, 10, 0.36) 0%, rgba(24, 16, 10, 0) 72%);
+  z-index: -1;
+  pointer-events: none;
+}
 
-/* Secondary Dual-Monitor Wing */
+/* Secondary Dual-Monitor Wing (placed cleanly to the right of main monitor!) */
 .secondary-monitor-wing {
   display: none;
   position: absolute;
-  right: calc(100% + 8px);
+  left: calc(100% + 8px);
   bottom: 18px;
-  width: 112px;
-  transform: perspective(600px) rotateY(14deg);
+  width: 108px;
+  transform: perspective(600px) rotateY(-14deg);
   pointer-events: none;
 }
 #scene.scene-dual .secondary-monitor-wing,
@@ -779,20 +799,21 @@ button { cursor: pointer; border: 0; }
   position: absolute;
   left: 14px;
   top: 12px;
+  max-width: calc(100% - 575px);
   z-index: 40;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 5px;
   align-items: center;
 }
 .hud-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 11px;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
   border-radius: 99px;
-  font-size: 11px;
+  font-size: 10.5px;
   color: #f8fafc;
   background: var(--glass);
   backdrop-filter: blur(10px);
@@ -815,14 +836,14 @@ button { cursor: pointer; border: 0; }
   top: 12px;
   z-index: 40;
   display: flex;
-  gap: 7px;
+  gap: 6px;
   align-items: center;
 }
 .dock-btn {
-  height: 32px;
-  padding: 0 11px;
+  height: 30px;
+  padding: 0 10px;
   border-radius: 99px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: #f8fafc;
   background: var(--glass);

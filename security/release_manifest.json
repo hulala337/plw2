@@ -2,11 +2,11 @@
   "files": [
     {
       "path": "VERSION.txt",
-      "sha256": "3b9bed4047695cc0287c12edc030717a78f663bc4eb8a337ede86792d380d7d7"
+      "sha256": "4496424ae13635fdf8986a6f7968a34b0765f8e56f142c8950124fa702644419"
     },
     {
       "path": "web/index.html",
-      "sha256": "b6372f82119dc782cd1a9b2f981f6dcc91d28542c09066de496ecc8aa43207ef"
+      "sha256": "3bada7ba51b29c16d071812b314f2b969b72f8306f829fb4007a77a2916b3f9c"
     },
     {
       "path": "web/assets/app.js",
@@ -18,11 +18,11 @@
     },
     {
       "path": "web/assets/studio-atmosphere.js",
-      "sha256": "3906d42f0da52e47f42a622e516f927bdbe7e65287d70983cf778fb942d193bf"
+      "sha256": "f808f278ac84d9443310107e6fb7116ec6528f5e4f5a30fc00c20298a68a7f8a"
     },
     {
       "path": "web/assets/studio-atmosphere.css",
-      "sha256": "cda7b8327f83a8f99a16f5ed9b29acbb5a474bf2f600da7ed26a0fa80bae478a"
+      "sha256": "565e419295fccc268c89317b0b531969e0e8e5c00a1f7a897b72651f2a5e2bbf"
     },
     {
       "path": "web/assets/wechat_qr.png",
@@ -30,11 +30,11 @@
     },
     {
       "path": "web/lite.html",
-      "sha256": "6d3681ae75202c4654a71f331fe832e6a7712099678ca7b58259a56e25eecbc6"
+      "sha256": "1323e0c3cbcc1cb2938af652af2adb1cdb5b49c68cf83a12d0a2e5eed6eb42f6"
     },
     {
       "path": "web/mini.html",
-      "sha256": "275fbf84f45c362bb30ea82ed785fd1a8a0fab2cbf72eda4a70e875cbadec8f3"
+      "sha256": "bc974c63fb7827f06b72a05797b2116c8c24b3dbedacb55c9c553fe8135c0ed7"
     },
     {
       "path": "web/assets/lite-app.js",
@@ -42,15 +42,15 @@
     },
     {
       "path": "web/assets/lite-style.css",
-      "sha256": "2df5aba18394d844003b4a4a1ce5c2ad5038bbf7ddb8c1d824f6f409745f2529"
+      "sha256": "8a7bc3bb3f1ffceb345954e02a133c0ff60cef9a6e9e17b4cca11f011ec5da49"
     },
     {
       "path": "web/assets/mini-pet.js",
-      "sha256": "b30f0065fe2ed62f12cc1e9f455c765d427cc4fc5694dd4ed5bda2925da9d4cb"
+      "sha256": "8b5f3eb747ba0c4aa12f5372946fe88d77e9b444313296fc389428c3677557b9"
     },
     {
       "path": "web/assets/mini-pet.css",
-      "sha256": "eae49b77b82de4c4ddb66b5a36d457b9b629c729b9f663e542acbea12b888a56"
+      "sha256": "42e4a51f825ba11a9d60981d8fc1fd568cd443b21e16638434fad5d6b9eb7cc2"
     },
     {
       "path": "web/assets/scene-director.js",
@@ -62,7 +62,7 @@
     },
     {
       "path": "web/assets/scene-unified.css",
-      "sha256": "9405be10747c1e887b703d3d57a933a0d9552420f815e6cf711827c2daa656cb"
+      "sha256": "f6a5fd860f00abe5d7c0b899227ce7ba9ba723d7c61631b2c92a93b61fe094bd"
     },
     {
       "path": "web/assets/art-system.css",
@@ -76,5 +76,5 @@
   "format": 1,
   "product": "Pelican Workbench",
   "publisher": "TF7Z-XY",
-  "version": "3.8.2"
+  "version": "3.9.0"
 }

@@ -1,4 +1,4 @@
-# Pelican Workbench V3.8.2
+# Pelican Workbench V3.9.0
 
 **鹈鹕工作台 · TF7Z-XY**
 
@@ -93,7 +93,7 @@ Replay 也是行为分类回放，不是屏幕录像。
 1. Windows 安装 Python 3.11/3.12 x64。
 2. 安装 Inno Setup 6。
 3. 双击 `build_release.bat`。
-4. 安装包输出到 `release\\PelicanWorkbench_Setup_3.8.0.exe`。
+4. 安装包输出到 `release\\PelicanWorkbench_Setup_3.9.0.exe`。
 
 构建脚本会创建项目自己的 `.venv`，安装固定版本的 pywebview 与 PyInstaller，执行源码自检与资源完整性检查，然后生成 one-file EXE 并调用 Inno Setup。
 

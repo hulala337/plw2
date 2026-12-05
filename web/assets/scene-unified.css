@@ -194,23 +194,24 @@
   opacity: 1;
   transform: translateY(0) scale(1);
 }
-.decor-green_plant { left: 1.8%; bottom: 18%; width: 10.5%; height: 26%; }
-.decor-lamp { left: 10.5%; bottom: 22%; width: 10.5%; height: 28%; }
-.decor-coffee_machine { right: 20.5%; bottom: 9.5%; width: 7.4%; height: 20%; }
-.decor-sticky_notes { right: 31.5%; top: 14%; width: 7.5%; height: 16%; }
-.decor-succulent_trio { left: 13.5%; bottom: 13%; width: 10%; height: 15%; }
-.decor-pomodoro_clock { left: 36.2%; bottom: 8.2%; width: 6%; height: 13.5%; }
-.decor-fish_tank { left: 19.5%; bottom: 21%; width: 8.6%; height: 20%; }
-.decor-pourover_carafe { left: 84.4%; bottom: 8%; width: 8%; height: 21.5%; }
-.decor-sprout_planter { right: 31%; bottom: 23%; width: 6.8%; height: 15%; }
-.decor-bookshelf { left: 11.2%; bottom: 4.2%; width: 10%; height: 16.5%; }
-.decor-nautical_globe { right: 5.5%; bottom: 26%; width: 8.5%; height: 24%; }
-.decor-vinyl_player { left: 4.8%; bottom: 3.6%; width: 11.2%; height: 16.5%; }
-.decor-coral_aquarium { left: 4.2%; bottom: 14%; width: 11%; height: 25%; }
-.decor-deep_pearl_shell { left: 29.8%; bottom: 15.2%; width: 6.6%; height: 14.5%; }
-.decor-feather_quill { right: 25.2%; bottom: 19%; width: 6.8%; height: 18%; }
-.decor-golden_rod_trophy { right: 13.5%; bottom: 17%; width: 7.5%; height: 22%; }
-.decor-sailor_hat { right: 4.2%; bottom: 6%; width: 7.2%; height: 16%; }
+/* Surface-Grounded Studio Decorations (All 16 Props calibrated to physical desk/shelf planes, zero floating!) */
+.decor-green_plant { right: 26.5%; bottom: 21.5%; width: 7.2%; height: 17.5%; }
+.decor-lamp { opacity: 0 !important; /* Base studio already paints articulated desk lamp; equipped state casts warm volumetric glow via atmosphere! */ }
+.decor-coffee_machine { right: 17.5%; bottom: 17.5%; width: 7.0%; height: 18%; }
+.decor-sticky_notes { left: 27.2%; top: 13.5%; width: 6.4%; height: 13.5%; }
+.decor-succulent_trio { left: 58.2%; bottom: 14.2%; width: 7.8%; height: 12%; }
+.decor-pomodoro_clock { left: 19.2%; bottom: 14.8%; width: 5.0%; height: 11%; }
+.decor-fish_tank { right: 26.5%; bottom: 19.2%; width: 7.8%; height: 17.5%; }
+.decor-pourover_carafe { right: 11.8%; bottom: 13.8%; width: 6.8%; height: 17.5%; }
+.decor-sprout_planter { left: 53.5%; bottom: 24.5%; width: 5.6%; height: 13%; }
+.decor-bookshelf { left: 22.8%; bottom: 19.5%; width: 8.2%; height: 14%; }
+.decor-nautical_globe { right: 5.2%; bottom: 23.5%; width: 7.5%; height: 19.5%; }
+.decor-vinyl_player { left: 2.2%; bottom: 3.5%; width: 10.2%; height: 14.8%; }
+.decor-coral_aquarium { right: 17.2%; bottom: 15.8%; width: 9.2%; height: 20%; }
+.decor-deep_pearl_shell { left: 11.5%; bottom: 13.2%; width: 5.8%; height: 12.2%; }
+.decor-feather_quill { left: 25.4%; bottom: 15.8%; width: 5.6%; height: 14.5%; }
+.decor-golden_rod_trophy { right: 12.8%; bottom: 23.8%; width: 6.4%; height: 18%; }
+.decor-sailor_hat { right: 4.6%; bottom: 11.8%; width: 6.6%; height: 13.8%; }
 
 /* Pelican Protagonist States (All 10 Behavioral States) & All 7 Unlockable Skins / Outfits */
 .office-scene.celebrating .pelican-working,
